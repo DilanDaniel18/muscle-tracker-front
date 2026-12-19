@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { loginService } from '../Login/LoginService';
 import { onboardingService } from './OnboardingService';
 import { OnboardingScreen } from './OnboardingScreen';
 import {
@@ -19,13 +20,17 @@ export function OnboardingContainer() {
   );
   const [step, setStep] = useState<OnboardingStep>(1);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(() =>
+    Boolean(onboardingService.getCurrentUser()?.onboardingCompleted)
+  );
   const [errors, setErrors] = useState<OnboardingFormErrors>({});
 
   const [values, setValues] = useState<OnboardingFormValues>(() => {
     const cached = onboardingService.getCurrentUser();
-    const initialActivities = cached?.activityTypes?.filter(
-      (act) => act !== BEGINNER_ACTIVITY_OPTION
-    ) ?? [];
+    const initialActivities =
+      cached?.activityTypes?.filter(
+        (act) => act !== BEGINNER_ACTIVITY_OPTION
+      ) ?? [];
 
     return {
       birthDate: cached?.birthDate ?? '',
@@ -38,54 +43,59 @@ export function OnboardingContainer() {
     };
   });
 
+  const isEditMode = Boolean(user?.onboardingCompleted);
+
   useEffect(() => {
     let isMounted = true;
     const currentUser = onboardingService.getCurrentUser();
     const token = onboardingService.getToken();
 
     if (!currentUser || !token) {
-      navigate('/', { replace: true });
+      navigate('/login', { replace: true });
       return;
     }
 
-    setUser(currentUser);
+    void onboardingService
+      .verifySession()
+      .then(async (verifiedUser) => {
+        if (!isMounted) return;
+        if (!verifiedUser) {
+          navigate('/login', { replace: true });
+          return;
+        }
 
-    void onboardingService.verifySession().then(async (verifiedUser) => {
-      if (!isMounted) return;
-      if (!verifiedUser) {
-        navigate('/', { replace: true });
-        return;
-      }
+        setUser(verifiedUser);
 
-      setUser(verifiedUser);
+        const profile = await onboardingService.getProfile(verifiedUser.id);
+        if (!isMounted) return;
 
-      const profile = await onboardingService.getProfile(verifiedUser.id);
-      if (!isMounted) return;
-
-      if (profile) {
-        const filteredActivities = (profile.activityTypes || []).filter(
-          (act) => act !== BEGINNER_ACTIVITY_OPTION
-        );
-        setValues((prev) => ({
-          birthDate: prev.birthDate || profile.birthDate || '',
-          height: prev.height || (profile.height ? String(profile.height) : ''),
-          weight: prev.weight || (profile.weight ? String(profile.weight) : ''),
-          sex: prev.sex || profile.sex || '',
-          activityTypes:
-            prev.activityTypes.length > 0 ? prev.activityTypes : filteredActivities,
-          isBeginner: prev.isBeginner || Boolean(profile.isBeginner),
-          exerciseFrequency:
-            prev.exerciseFrequency || profile.exerciseFrequency || '',
-        }));
-      }
-    });
+        if (profile) {
+          const filteredActivities = (profile.activityTypes || []).filter(
+            (act) => act !== BEGINNER_ACTIVITY_OPTION
+          );
+          setValues({
+            birthDate: profile.birthDate || '',
+            height: profile.height ? String(profile.height) : '',
+            weight: profile.weight ? String(profile.weight) : '',
+            sex: profile.sex || '',
+            activityTypes: filteredActivities,
+            isBeginner: Boolean(profile.isBeginner),
+            exerciseFrequency: profile.exerciseFrequency || '',
+          });
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoadingProfile(false);
+        }
+      });
 
     return () => {
       isMounted = false;
     };
   }, [navigate]);
 
-  const validateStep2 = useCallback((): boolean => {
+  const getStep2Errors = useCallback((): OnboardingFormErrors => {
     const newErrors: OnboardingFormErrors = {};
 
     if (!values.birthDate) {
@@ -93,18 +103,33 @@ export function OnboardingContainer() {
     } else {
       const parsed = new Date(values.birthDate + 'T00:00:00');
       const now = new Date();
-      if (isNaN(parsed.getTime()) || parsed > now || parsed.getFullYear() < 1900) {
+      if (
+        isNaN(parsed.getTime()) ||
+        parsed > now ||
+        parsed.getFullYear() < 1900
+      ) {
         newErrors.birthDate = 'Ingresa una fecha de nacimiento válida.';
       }
     }
 
     const heightNum = parseInt(values.height, 10);
-    if (!values.height || isNaN(heightNum) || heightNum < 40 || heightNum > 280) {
-      newErrors.height = 'Ingresa una estatura válida entre 40 y 280 cm (ej. 175).';
+    if (
+      !values.height ||
+      isNaN(heightNum) ||
+      heightNum < 40 ||
+      heightNum > 280
+    ) {
+      newErrors.height =
+        'Ingresa una estatura válida entre 40 y 280 cm (ej. 175).';
     }
 
     const weightNum = parseFloat(values.weight);
-    if (!values.weight || isNaN(weightNum) || weightNum <= 0 || weightNum > 999.99) {
+    if (
+      !values.weight ||
+      isNaN(weightNum) ||
+      weightNum <= 0 ||
+      weightNum > 999.99
+    ) {
       newErrors.weight = 'Ingresa un peso válido en kg (ej. 75.5).';
     }
 
@@ -112,9 +137,14 @@ export function OnboardingContainer() {
       newErrors.sex = 'Selecciona tu sexo.';
     }
 
+    return newErrors;
+  }, [values.birthDate, values.height, values.weight, values.sex]);
+
+  const validateStep2 = useCallback((): boolean => {
+    const newErrors = getStep2Errors();
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [values.birthDate, values.height, values.weight, values.sex]);
+  }, [getStep2Errors]);
 
   const validateStep4 = useCallback((): boolean => {
     if (!values.isBeginner && values.activityTypes.length === 0) {
@@ -132,7 +162,8 @@ export function OnboardingContainer() {
   const validateStep6 = useCallback((): boolean => {
     if (!values.exerciseFrequency) {
       setErrors({
-        exerciseFrequency: 'Selecciona con qué frecuencia realizas o quieres realizar ejercicio.',
+        exerciseFrequency:
+          'Selecciona con qué frecuencia realizas o quieres realizar ejercicio.',
       });
       return false;
     }
@@ -140,6 +171,30 @@ export function OnboardingContainer() {
     setErrors({});
     return true;
   }, [values.exerciseFrequency]);
+
+  const validateAllForEdit = useCallback((): boolean => {
+    const allErrors: OnboardingFormErrors = {
+      ...getStep2Errors(),
+    };
+
+    if (!values.isBeginner && values.activityTypes.length === 0) {
+      allErrors.activityTypes =
+        'Selecciona al menos un tipo de actividad o indica que quieres comenzar desde cero.';
+    }
+
+    if (!values.exerciseFrequency) {
+      allErrors.exerciseFrequency =
+        'Selecciona con qué frecuencia realizas o quieres realizar ejercicio.';
+    }
+
+    setErrors(allErrors);
+    return Object.keys(allErrors).length === 0;
+  }, [
+    getStep2Errors,
+    values.isBeginner,
+    values.activityTypes.length,
+    values.exerciseFrequency,
+  ]);
 
   const handleNextStep = useCallback(() => {
     setErrors({});
@@ -260,23 +315,30 @@ export function OnboardingContainer() {
   const handleFinalSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!validateStep2()) {
-      setStep(2);
-      return;
-    }
+    if (isEditMode) {
+      if (!validateAllForEdit()) {
+        return;
+      }
+    } else {
+      if (!validateStep2()) {
+        setStep(2);
+        return;
+      }
 
-    if (!validateStep4()) {
-      setStep(4);
-      return;
-    }
+      if (!validateStep4()) {
+        setStep(4);
+        return;
+      }
 
-    if (!validateStep6()) {
-      return;
+      if (!validateStep6()) {
+        return;
+      }
     }
 
     if (!user?.id) {
       setErrors({
-        general: 'No se encontró una sesión de usuario activa. Inicia sesión nuevamente.',
+        general:
+          'No se encontró una sesión de usuario activa. Inicia sesión nuevamente.',
       });
       return;
     }
@@ -317,6 +379,15 @@ export function OnboardingContainer() {
     setErrors({});
   };
 
+  const handleLogout = () => {
+    void loginService.logout();
+    navigate('/');
+  };
+
+  const handleCancelEdit = () => {
+    navigate('/dashboard');
+  };
+
   return (
     <OnboardingScreen
       step={step}
@@ -324,6 +395,8 @@ export function OnboardingContainer() {
       values={values}
       errors={errors}
       isSubmitting={isSubmitting}
+      isEditMode={isEditMode}
+      isLoadingProfile={isLoadingProfile}
       onNextStep={handleNextStep}
       onPrevStep={handlePrevStep}
       onGoToStep={handleGoToStep}
@@ -334,9 +407,10 @@ export function OnboardingContainer() {
       onSelectFrequency={handleSelectFrequency}
       onFinalSubmit={handleFinalSubmit}
       onDismissError={handleDismissError}
+      onLogout={handleLogout}
+      onCancelEdit={handleCancelEdit}
     />
   );
 }
 
 export default OnboardingContainer;
-

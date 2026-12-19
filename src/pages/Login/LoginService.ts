@@ -157,7 +157,7 @@ export class LoginService {
       if (err instanceof Error) {
         throw err;
       }
-      throw new Error('No se pudo establecer conexión con el servidor backend.');
+      throw new Error('No se pudo establecer conexión con el servidor backend.', { cause: err });
     }
   }
 
@@ -186,7 +186,7 @@ export class LoginService {
       if (err instanceof Error) {
         throw err;
       }
-      throw new Error('Error al conectar con el servidor.');
+      throw new Error('Error al conectar con el servidor.', { cause: err });
     }
   }
 
@@ -222,7 +222,7 @@ export class LoginService {
       if (err instanceof Error) {
         throw err;
       }
-      throw new Error('No se pudo establecer conexión con el servidor backend.');
+      throw new Error('No se pudo establecer conexión con el servidor backend.', { cause: err });
     }
   }
 

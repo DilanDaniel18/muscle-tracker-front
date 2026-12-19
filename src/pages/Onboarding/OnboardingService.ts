@@ -72,7 +72,7 @@ export class OnboardingService {
       if (err instanceof Error) {
         throw err;
       }
-      throw new Error('Error de conexión con el servidor al guardar el perfil.');
+      throw new Error('Error de conexión con el servidor al guardar el perfil.', { cause: err });
     }
   }
 }

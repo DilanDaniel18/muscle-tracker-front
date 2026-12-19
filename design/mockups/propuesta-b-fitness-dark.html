@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Muscle Tracker · Propuesta B — Fitness Dark</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Inter, Roboto, sans-serif;
+      --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
+      --spring: cubic-bezier(0.32, 0.72, 0, 1);
+
+      /* Pure Dark Fitness Palette */
+      --stage-bg: #0A0A0A;
+      --stage-surface: rgba(18, 18, 20, 0.85);
+      --stage-border: rgba(255, 255, 255, 0.1);
+      --stage-text: #FFFFFF;
+      --stage-text-2: rgba(235, 235, 245, 0.6);
+
+      --bg: #000000;
+      --card: #1C1C1E;
+      --card-inner: #2C2C2E;
+      --seg-track: #1C1C1E;
+      --seg-thumb: #3A3A3C;
+      --label: #FFFFFF;
+      --label-2: rgba(235, 235, 245, 0.6);
+      --label-3: rgba(235, 235, 245, 0.36);
+      --separator: rgba(84, 84, 88, 0.55);
+      --glass-bg: rgba(18, 18, 20, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.1);
+
+      --lime: #A6FF00;
+      --lime-dim: rgba(166, 255, 0, 0.15);
+      --cyan: #64D2FF;
+      --pink: #FF375F;
+      --orange: #FF9F0A;
+
+      --muscle-low: #2C2C2E;
+      --muscle-mod: #64D2FF;
+      --muscle-opt: #A6FF00;
+      --muscle-high: #FF375F;
+      --body-silhouette: #3A3A3C;
+      --bar-muted: rgba(166, 255, 0, 0.22);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--stage-bg);
+      color: var(--stage-text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .num-rounded { font-family: var(--font-rounded); font-variant-numeric: tabular-nums; }
+
+    /* Top control bar */
+    .stage-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--stage-surface);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 0.5px solid var(--stage-border);
+    }
+
+    /* Segmented control */
+    .seg-control {
+      position: relative;
+      display: inline-grid;
+      background: var(--seg-track);
+      padding: 2px;
+      border-radius: 10px;
+      user-select: none;
+      border: 0.5px solid rgba(255, 255, 255, 0.06);
+    }
+    .seg-thumb {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      background: var(--seg-thumb);
+      border-radius: 8px;
+      transition: transform 280ms var(--spring), width 280ms var(--spring);
+      pointer-events: none;
+    }
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+      color: var(--label-2);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 200ms ease;
+    }
+    .seg-btn.active { color: #FFFFFF; font-weight: 600; }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      border-radius: 55px;
+      border: 10px solid #2C2C2E;
+      background: var(--bg);
+      color: var(--label);
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      transition: box-shadow 280ms var(--spring);
+    }
+    .phone-frame.highlighted {
+      box-shadow: 0 0 0 3px var(--lime), 0 30px 80px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Status bar */
+    .status-bar {
+      height: 50px;
+      padding: 14px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 20;
+      flex-shrink: 0;
+      background: var(--bg);
+    }
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 11px;
+      transform: translateX(-50%);
+      width: 118px;
+      height: 32px;
+      border-radius: 20px;
+      background: #000000;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* Scrollable content */
+    .phone-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      background: var(--bg);
+      padding-bottom: 100px;
+    }
+    .phone-scroll::-webkit-scrollbar { display: none; }
+
+    /* Cards & lists */
+    .fit-card {
+      background: var(--card);
+      border-radius: 24px;
+    }
+    .fit-list {
+      background: var(--card);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .fit-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      position: relative;
+    }
+    .fit-row + .fit-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 58px;
+      right: 0;
+      height: 0.5px;
+      background: var(--separator);
+    }
+
+    /* Translucent Tab Bar */
+    .tab-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 82px;
+      padding: 8px 6px 22px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-top: 0.5px solid var(--glass-border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 25;
+    }
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      color: var(--label-2);
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+    .tab-item.active { color: var(--lime); }
+
+    .home-indicator {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 134px;
+      height: 5px;
+      border-radius: 3px;
+      background: #FFFFFF;
+      opacity: 0.85;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    /* Week dots */
+    .day-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--font-rounded);
+    }
+    .day-done {
+      background: var(--lime);
+      color: #000000;
+    }
+    .day-today {
+      border: 2px solid var(--lime);
+      color: var(--lime);
+      background: var(--lime-dim);
+    }
+    .day-rest {
+      background: var(--card-inner);
+      color: var(--label-2);
+    }
+
+    /* Lime CTA Pill */
+    .lime-btn {
+      width: 100%;
+      height: 52px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--lime);
+      color: #000000;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 160ms var(--spring), filter 160ms ease;
+    }
+    .lime-btn:active { transform: scale(0.97); filter: brightness(0.92); }
+
+    /* Live Workout Nav */
+    .workout-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 16px 10px;
+      border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+      z-index: 19;
+      background: var(--bg);
+    }
+
+    /* Set table */
+    .set-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 64px 58px 40px;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      transition: background-color 240ms var(--spring);
+    }
+    .set-row.done {
+      background: var(--lime-dim);
+    }
+    .set-input {
+      width: 100%;
+      height: 34px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--card-inner);
+      color: #FFFFFF;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--font-rounded);
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      transition: box-shadow 160ms ease, background-color 200ms ease;
+    }
+    .set-input:focus {
+      box-shadow: 0 0 0 2px var(--lime);
+    }
+    .set-row.done .set-input {
+      background: rgba(166, 255, 0, 0.14);
+      color: var(--lime);
+    }
+    .check-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(235, 235, 245, 0.28);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: transparent;
+      margin: 0 auto;
+      transition: background-color 220ms var(--spring), border-color 220ms var(--spring), transform 180ms var(--spring), color 180ms ease;
+    }
+    .check-btn:active { transform: scale(0.88); }
+    .check-btn.checked {
+      background: var(--lime);
+      border-color: var(--lime);
+      color: #000000;
+    }
+
+    /* Floating Dynamic Island Rest Timer */
+    .rest-island {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 94px;
+      border-radius: 28px;
+      background: #1C1C1E;
+      border: 1px solid rgba(166, 255, 0, 0.22);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+      padding: 14px 16px;
+      z-index: 26;
+      transform: translateY(140%) scale(0.95);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 340ms var(--spring), opacity 240ms ease;
+    }
+    .rest-island.visible {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .island-chip {
+      border: 0;
+      background: var(--card-inner);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 140ms var(--spring);
+    }
+    .island-chip:active { transform: scale(0.94); }
+
+    /* Muscle SVG */
+    .muscle-part {
+      cursor: pointer;
+      transition: filter 200ms ease, stroke 200ms ease;
+    }
+    .muscle-part:hover { filter: brightness(1.15); }
+    .muscle-part.selected {
+      stroke: #FFFFFF;
+      stroke-width: 2;
+    }
+
+    .bar-rect {
+      transition: height 360ms var(--spring), y 360ms var(--spring), fill 240ms ease;
+    }
+
+    /* Layout */
+    .screens-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+      padding: 28px 20px 40px;
+    }
+    .screen-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .screen-caption {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--stage-text-2);
+      text-transform: uppercase;
+    }
+    @media (max-width: 1279px) {
+      .screen-slot { display: none; }
+      .screen-slot.mobile-active { display: flex; }
+    }
+
+    /* Toast */
+    .phone-toast {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #2C2C2E;
+      color: #FFFFFF;
+      border: 0.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 280ms var(--spring), opacity 220ms ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+    .phone-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .legend-card {
+      background: #141416;
+      border: 0.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Top Bar -->
+  <header class="stage-bar">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg" style="background: var(--lime); color: #000;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <div class="text-[14px] font-semibold leading-tight truncate">Propuesta B · Fitness Dark</div>
+          <div class="text-[11px] leading-tight truncate hidden sm:block" style="color: var(--stage-text-2);">Negro puro OLED · Acento lima · Cifras protagonistas</div>
+        </div>
+      </div>
+
+      <div class="seg-control" id="stageSeg" style="grid-template-columns: repeat(3, 1fr);" role="tablist" aria-label="Pantallas">
+        <div class="seg-thumb" id="stageSegThumb"></div>
+        <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-screen="hoy">Hoy</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-screen="entrenar">Entrenar</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-screen="progreso">Progreso</button>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-2 text-[12px]" style="color: var(--stage-text-2);">
+        <span class="w-2.5 h-2.5 rounded-full" style="background: var(--lime);"></span>
+        <span class="tabular">#A6FF00 · Solo oscuro</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto">
+    <div class="screens-wrap">
+
+      <!-- ==================== SCREEN 1: HOY ==================== -->
+      <div class="screen-slot mobile-active" data-slot="hoy">
+        <div class="screen-caption">1 · Hoy</div>
+        <section class="phone-frame" id="frame-hoy" aria-label="Pantalla Hoy">
+          <div class="status-bar">
+            <span class="text-[15px] font-semibold tabular">9:41</span>
+            <div class="dynamic-island" aria-hidden="true"></div>
+            <div class="flex items-center gap-1.5" aria-hidden="true">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7a5.5 5.5 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+              <svg width="24" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.6" y="0.6" width="21" height="10.8" rx="3" stroke="currentColor" stroke-opacity="0.45"/><rect x="2.3" y="2.3" width="16.5" height="7.4" rx="1.6" fill="currentColor"/><path d="M23 4v4a1.8 1.8 0 0 0 0-4z" fill="currentColor" fill-opacity="0.45"/></svg>
+            </div>
+          </div>
+
+          <div class="phone-scroll px-4 pt-2">
+            <!-- Header -->
+            <div class="flex items-end justify-between px-1 mb-4">
+              <div>
+                <div class="text-[13px] font-medium mb-0.5" style="color: var(--label-2);">Hola, Dilan · Sáb 19 dic</div>
+                <h1 class="text-[34px] font-bold leading-[41px] tracking-[-0.02em] m-0">Hoy</h1>
+              </div>
+              <button type="button" aria-label="Perfil de Dilan" class="w-10 h-10 rounded-full border-0 flex items-center justify-center text-[15px] font-bold cursor-pointer mb-0.5" style="background: var(--lime); color: #000000;">D</button>
+            </div>
+
+            <!-- 7-Day Weekly Strip -->
+            <div class="fit-card p-4 mb-3.5">
+              <div class="flex items-center justify-between mb-3.5">
+                <span class="text-[13px] font-semibold uppercase tracking-wider" style="color: var(--label-2);">Esta semana</span>
+                <span class="text-[13px] font-semibold tabular" style="color: var(--lime);">3 de 4 sesiones</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1 text-center">
+                <div class="flex flex-col items-center gap-1.5"><span class="day-circle day-done">L</span><span class="text-[11px]" style="color: var(--label-2);">14</span></div>
+                <div class="flex flex-col items-center gap-1.5"><span class="day-circle day-done">M</span><span class="text-[11px]" style="color: var(--label-2);">15</span></div>
+                <div class="flex flex-col items-center gap-1.5"><span class="day-circle day-rest">X</span><span class="text-[11px]" style="color: var(--label-2);">16</span></div>
+                <div class="flex flex-col items-center gap-1.5"><span class="day-circle day-done">J</span><span class="text-[11px]" style="color: var(--label-2);">17</span></div>
+                <div class="flex flex-col items-center gap-1.5"><span class="day-circle day-rest">V</span><span class="text-[11px]" style="color: var(--label-2);">18</span></div>
+                <div class="flex flex-col items-center gap-1.5"><span class="day-circle day-today">S</span><span class="text-[11px] font-semibold text-white">19</span></div>
+                <div class="flex flex-col items-center gap-1.5"><span class="day-circle day-rest">D</span><span class="text-[11px]" style="color: var(--label-2);">20</span></div>
+              </div>
+            </div>
+
+            <!-- 2 Hero KPI Cards -->
+            <div class="grid grid-cols-2 gap-3 mb-3.5">
+              <div class="fit-card p-4 flex flex-col justify-between min-h-[132px]">
+                <div class="flex items-center justify-between">
+                  <span class="text-[12px] font-semibold uppercase tracking-wide" style="color: var(--label-2);">Volumen</span>
+                  <span class="w-2 h-2 rounded-full" style="background: var(--lime);"></span>
+                </div>
+                <div>
+                  <div class="num-rounded text-[38px] font-bold leading-none tracking-[-0.03em]" style="color: var(--lime);">12.4k</div>
+                  <div class="text-[12px] mt-1.5 tabular" style="color: var(--label-2);">de 15 000 kg · +8%</div>
+                </div>
+              </div>
+
+              <div class="fit-card p-4 flex flex-col justify-between min-h-[132px]">
+                <div class="flex items-center justify-between">
+                  <span class="text-[12px] font-semibold uppercase tracking-wide" style="color: var(--label-2);">Racha</span>
+                  <span class="w-2 h-2 rounded-full" style="background: var(--cyan);"></span>
+                </div>
+                <div>
+                  <div class="num-rounded text-[42px] font-bold leading-none tracking-[-0.03em] text-white">9<span class="text-[18px] font-semibold ml-1" style="color: var(--label-2);">días</span></div>
+                  <div class="text-[12px] mt-1.5" style="color: var(--label-2);">Mejor marca: 14</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Next Workout Card -->
+            <div class="fit-card p-5 mb-5" style="background: linear-gradient(160deg, #1E2414 0%, #1C1C1E 65%); border: 0.5px solid rgba(166, 255, 0, 0.18);">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[12px] font-bold uppercase tracking-wider" style="color: var(--lime);">Siguiente · PPL</span>
+                <span class="text-[12px] tabular" style="color: var(--label-2);">~55 min</span>
+              </div>
+              <h2 class="text-[28px] font-bold tracking-[-0.02em] leading-tight m-0">Empuje</h2>
+              <p class="text-[15px] mt-1 mb-4" style="color: var(--label-2);">Pecho · Hombro · Tríceps · 6 ejercicios</p>
+              <button type="button" class="lime-btn" id="startWorkoutBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>
+                Empezar
+              </button>
+            </div>
+
+            <!-- Recent Sessions -->
+            <div class="px-1 mb-2 flex items-center justify-between">
+              <h2 class="text-[19px] font-bold tracking-[-0.015em] m-0">Recientes</h2>
+              <button type="button" class="text-[13px] font-semibold border-0 bg-transparent cursor-pointer p-0" style="color: var(--lime);" data-jump="progreso">Progreso ›</button>
+            </div>
+            <div class="fit-list mb-4">
+              <div class="fit-row">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: var(--lime-dim); color: var(--lime);">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M7 9l5-5 5 5"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[16px] font-semibold leading-tight">Tirón</div>
+                  <div class="text-[13px]" style="color: var(--label-2);">Jue 17 dic · 52 min</div>
+                </div>
+                <div class="num-rounded text-[16px] font-bold text-white">9 840 kg</div>
+              </div>
+              <div class="fit-row">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(100, 210, 255, 0.14); color: var(--cyan);">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M6 12h12"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[16px] font-semibold leading-tight">Pierna</div>
+                  <div class="text-[13px]" style="color: var(--label-2);">Mar 15 dic · 61 min</div>
+                </div>
+                <div class="num-rounded text-[16px] font-bold text-white">14 200 kg</div>
+              </div>
+              <div class="fit-row">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(255, 55, 95, 0.16); color: var(--pink);">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[16px] font-semibold leading-tight">Empuje</div>
+                  <div class="text-[13px]" style="color: var(--label-2);">Dom 13 dic · 48 min</div>
+                </div>
+                <div class="num-rounded text-[16px] font-bold text-white">8 900 kg</div>
+              </div>
+            </div>
+          </div>
+
+          <nav class="tab-bar" data-tab-active="hoy" aria-label="Navegación principal"></nav>
+          <div class="home-indicator" aria-hidden="true"></div>
+        </section>
+      </div>
+
+      <!-- ==================== SCREEN 2: ENTRENAMIENTO EN VIVO ==================== -->
+      <div class="screen-slot" data-slot="entrenar">
+        <div class="screen-caption">2 · Entrenamiento en vivo</div>
+        <section class="phone-frame" id="frame-entrenar" aria-label="Pantalla Entrenamiento en vivo">
+          <div class="status-bar">
+            <span class="text-[15px] font-semibold tabular">9:41</span>
+            <div class="dynamic-island" aria-hidden="true"></div>
+            <div class="flex items-center gap-1.5" aria-hidden="true">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7a5.5 5.5 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+              <svg width="24" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.6" y="0.6" width="21" height="10.8" rx="3" stroke="currentColor" stroke-opacity="0.45"/><rect x="2.3" y="2.3" width="16.5" height="7.4" rx="1.6" fill="currentColor"/><path d="M23 4v4a1.8 1.8 0 0 0 0-4z" fill="currentColor" fill-opacity="0.45"/></svg>
+            </div>
+          </div>
+
+          <div class="workout-nav">
+            <button type="button" class="text-[15px] border-0 bg-transparent cursor-pointer p-0" style="color: var(--label-2);" id="cancelWorkoutBtn">Cancelar</button>
+            <span class="text-[15px] font-semibold">Empuje</span>
+            <button type="button" class="text-[14px] font-bold border-0 rounded-full px-3 py-1 cursor-pointer" style="background: var(--lime); color: #000;" id="finishWorkoutBtn">Terminar</button>
+          </div>
+
+          <div class="phone-toast" id="workoutToast" role="status" aria-live="polite"></div>
+
+          <div class="phone-scroll px-4 pt-3" style="padding-bottom: 205px;">
+            <!-- Hero Live Stopwatch -->
+            <div class="flex items-end justify-between px-1 mb-4">
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-widest" style="color: var(--lime);">En curso</div>
+                <div class="num-rounded text-[38px] font-bold leading-none tracking-[-0.03em] mt-0.5" id="stopwatch">00:12:34</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] font-semibold uppercase tracking-wide" style="color: var(--label-2);">Series</div>
+                <div class="num-rounded text-[22px] font-bold leading-tight" id="doneCounter">0/10</div>
+              </div>
+            </div>
+
+            <div id="exercisesContainer"></div>
+          </div>
+
+          <!-- Dynamic Island Style Floating Rest Timer -->
+          <div class="rest-island" id="restIsland" aria-label="Temporizador de descanso">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <svg width="56" height="56" viewBox="0 0 56 56" class="shrink-0" aria-hidden="true">
+                  <circle cx="28" cy="28" r="23" fill="none" stroke="#2C2C2E" stroke-width="5"/>
+                  <g transform="rotate(-90 28 28)">
+                    <circle id="restRing" cx="28" cy="28" r="23" fill="none" stroke="var(--lime)" stroke-width="5" stroke-linecap="round" style="transition: stroke-dashoffset 280ms linear;"/>
+                  </g>
+                </svg>
+                <div>
+                  <div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lime);">Descanso</div>
+                  <div class="num-rounded text-[42px] font-bold leading-[44px] tracking-[-0.03em]" id="restDisplay">01:30</div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5 shrink-0">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="island-chip" id="restMinus" aria-label="Restar 15 segundos">−15</button>
+                  <button type="button" class="island-chip" id="restPlus" aria-label="Sumar 15 segundos">+15</button>
+                </div>
+                <button type="button" class="island-chip text-center" id="restSkip" style="color: var(--lime);">Saltar</button>
+              </div>
+            </div>
+          </div>
+
+          <nav class="tab-bar" data-tab-active="entrenar" aria-label="Navegación principal"></nav>
+          <div class="home-indicator" aria-hidden="true"></div>
+        </section>
+      </div>
+
+      <!-- ==================== SCREEN 3: PROGRESO ==================== -->
+      <div class="screen-slot" data-slot="progreso">
+        <div class="screen-caption">3 · Progreso</div>
+        <section class="phone-frame" id="frame-progreso" aria-label="Pantalla Progreso">
+          <div class="status-bar">
+            <span class="text-[15px] font-semibold tabular">9:41</span>
+            <div class="dynamic-island" aria-hidden="true"></div>
+            <div class="flex items-center gap-1.5" aria-hidden="true">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7a5.5 5.5 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+              <svg width="24" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.6" y="0.6" width="21" height="10.8" rx="3" stroke="currentColor" stroke-opacity="0.45"/><rect x="2.3" y="2.3" width="16.5" height="7.4" rx="1.6" fill="currentColor"/><path d="M23 4v4a1.8 1.8 0 0 0 0-4z" fill="currentColor" fill-opacity="0.45"/></svg>
+            </div>
+          </div>
+
+          <div class="phone-scroll px-4 pt-2">
+            <div class="px-1 mb-3">
+              <h1 class="text-[34px] font-bold leading-[41px] tracking-[-0.02em] m-0">Progreso</h1>
+            </div>
+
+            <!-- Period Segmented Control -->
+            <div class="seg-control w-full mb-4" id="periodSeg" style="grid-template-columns: repeat(3, 1fr);" role="tablist" aria-label="Periodo">
+              <div class="seg-thumb" id="periodSegThumb"></div>
+              <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-period="semana">Semana</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-period="mes">Mes</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-period="anio">Año</button>
+            </div>
+
+            <!-- Muscle Map Card -->
+            <div class="fit-card p-4 mb-4">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="text-[17px] font-semibold m-0">Mapa muscular</h2>
+                <div class="flex items-center gap-2 text-[11px]" style="color: var(--label-2);">
+                  <span class="w-2 h-2 rounded-full" style="background: var(--muscle-low);"></span>
+                  <span class="w-2 h-2 rounded-full" style="background: var(--muscle-mod);"></span>
+                  <span class="w-2 h-2 rounded-full" style="background: var(--muscle-opt);"></span>
+                  <span class="w-2 h-2 rounded-full" style="background: var(--muscle-high);"></span>
+                </div>
+              </div>
+              <div class="flex items-center justify-around py-1" id="largeMuscleMap"></div>
+
+              <div class="mt-3 p-3.5 rounded-2xl flex items-center justify-between gap-2" style="background: var(--card-inner);">
+                <div>
+                  <div class="text-[16px] font-bold leading-tight" id="muscleName">Pecho</div>
+                  <div class="text-[13px]" style="color: var(--label-2);" id="muscleSetsText">14 series esta semana</div>
+                </div>
+                <span id="muscleStatusPill" class="px-3 py-1 rounded-full text-[12px] font-bold" style="background: var(--lime); color: #000000;">Óptimo</span>
+              </div>
+            </div>
+
+            <!-- Volume Bar Chart -->
+            <div class="fit-card p-4 mb-4">
+              <div class="flex items-start justify-between mb-3">
+                <div>
+                  <div class="text-[12px] font-medium uppercase tracking-wide" style="color: var(--label-2);" id="chartEyebrow">Volumen semanal</div>
+                  <div class="num-rounded text-[30px] font-bold leading-tight tracking-[-0.02em] text-white" id="chartTotal">12 480 kg</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[12px] font-bold num-rounded" id="chartDelta" style="background: var(--lime-dim); color: var(--lime);">+8%</span>
+              </div>
+              <svg id="volumeChart" viewBox="0 0 320 136" class="w-full h-auto" aria-label="Gráfico de barras de volumen"></svg>
+            </div>
+
+            <!-- PRs List -->
+            <div class="px-1 mb-2">
+              <h2 class="text-[19px] font-bold tracking-[-0.015em] m-0">Récords personales</h2>
+            </div>
+            <div class="fit-list mb-4">
+              <div class="fit-row">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(255, 55, 95, 0.16); color: var(--pink);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4M6 5h12v5a6 6 0 0 1-12 0V5zM12 16v4M8 20h8"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[16px] font-semibold leading-tight">Press banca</div>
+                  <div class="text-[12px]" style="color: var(--label-2);">12 dic 2026</div>
+                </div>
+                <div class="num-rounded text-[18px] font-bold" style="color: var(--lime);">90 kg</div>
+              </div>
+              <div class="fit-row">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(255, 55, 95, 0.16); color: var(--pink);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4M6 5h12v5a6 6 0 0 1-12 0V5zM12 16v4M8 20h8"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[16px] font-semibold leading-tight">Sentadilla</div>
+                  <div class="text-[12px]" style="color: var(--label-2);">15 dic 2026</div>
+                </div>
+                <div class="num-rounded text-[18px] font-bold" style="color: var(--lime);">120 kg</div>
+              </div>
+              <div class="fit-row">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(255, 55, 95, 0.16); color: var(--pink);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4M6 5h12v5a6 6 0 0 1-12 0V5zM12 16v4M8 20h8"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[16px] font-semibold leading-tight">Peso muerto</div>
+                  <div class="text-[12px]" style="color: var(--label-2);">09 dic 2026</div>
+                </div>
+                <div class="num-rounded text-[18px] font-bold" style="color: var(--lime);">140 kg</div>
+              </div>
+              <div class="fit-row">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(255, 55, 95, 0.16); color: var(--pink);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4M6 5h12v5a6 6 0 0 1-12 0V5zM12 16v4M8 20h8"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[16px] font-semibold leading-tight">Dominadas</div>
+                  <div class="text-[12px]" style="color: var(--label-2);">17 dic 2026</div>
+                </div>
+                <div class="num-rounded text-[18px] font-bold" style="color: var(--lime);">+15 kg</div>
+              </div>
+            </div>
+          </div>
+
+          <nav class="tab-bar" data-tab-active="progreso" aria-label="Navegación principal"></nav>
+          <div class="home-indicator" aria-hidden="true"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Bottom Legend -->
+    <footer class="max-w-[1280px] mx-auto px-4 sm:px-6 pb-12">
+      <div class="legend-card p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <h3 class="text-[13px] font-semibold uppercase tracking-wider mb-3" style="color: var(--stage-text-2);">Paleta · Propuesta B (Fitness Dark)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-[12px]">
+            <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg border border-white/15 shrink-0" style="background: #000000;"></span><div><div class="font-semibold">Fondo OLED</div><div class="tabular" style="color: var(--stage-text-2);">#000000</div></div></div>
+            <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg border border-white/10 shrink-0" style="background: #1C1C1E;"></span><div><div class="font-semibold">Tarjeta</div><div class="tabular" style="color: var(--stage-text-2);">#1C1C1E</div></div></div>
+            <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg shrink-0" style="background: #2C2C2E;"></span><div><div class="font-semibold">Superficie</div><div class="tabular" style="color: var(--stage-text-2);">#2C2C2E</div></div></div>
+            <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg shrink-0" style="background: #A6FF00;"></span><div><div class="font-semibold">Acento Lima</div><div class="tabular" style="color: var(--stage-text-2);">#A6FF00</div></div></div>
+            <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg shrink-0" style="background: #64D2FF;"></span><div><div class="font-semibold">Medio / Info</div><div class="tabular" style="color: var(--stage-text-2);">#64D2FF</div></div></div>
+            <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg shrink-0" style="background: #FF375F;"></span><div><div class="font-semibold">Alto / PR</div><div class="tabular" style="color: var(--stage-text-2);">#FF375F</div></div></div>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-[13px] font-semibold uppercase tracking-wider mb-3" style="color: var(--stage-text-2);">Escala tipográfica · Cifras redondeadas</h3>
+          <div class="space-y-1.5 text-[13px]">
+            <div class="flex items-baseline justify-between"><span class="num-rounded font-bold text-[26px] leading-none" style="color: var(--lime);">01:30</span><span class="tabular" style="color: var(--stage-text-2);">ui-rounded 42–64px · Descanso</span></div>
+            <div class="flex items-baseline justify-between"><span class="num-rounded font-bold text-[20px]">12.4k kg</span><span class="tabular" style="color: var(--stage-text-2);">ui-rounded 38–48px · KPIs</span></div>
+            <div class="flex items-baseline justify-between"><span class="font-bold text-[18px]">Large Title</span><span class="tabular" style="color: var(--stage-text-2);">34 / 41 · Bold</span></div>
+            <div class="flex items-baseline justify-between"><span class="font-semibold text-[16px]">Headline / Filas</span><span class="tabular" style="color: var(--stage-text-2);">16–17 · Semibold</span></div>
+            <div class="flex items-baseline justify-between"><span class="text-[12px]" style="color: var(--stage-text-2);">Etiquetas / Tab Bar</span><span class="tabular" style="color: var(--stage-text-2);">10.5–12 · Medium</span></div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const MUSCLE_SETS = {
+        pecho: 14, hombros: 11, triceps: 9, biceps: 6,
+        dorsales: 12, trapecio: 5, abdomen: 3, cuadriceps: 16,
+        isquios: 10, gluteos: 12, gemelos: 4, lumbares: 2,
+        antebrazos: 2, oblicuos: 1
+      };
+      const MUSCLE_LABELS = {
+        pecho: 'Pecho', hombros: 'Hombros', triceps: 'Tríceps', biceps: 'Bíceps',
+        dorsales: 'Dorsales', trapecio: 'Trapecio', abdomen: 'Abdomen', cuadriceps: 'Cuádriceps',
+        isquios: 'Isquiotibiales', gluteos: 'Glúteos', gemelos: 'Gemelos', lumbares: 'Lumbares',
+        antebrazos: 'Antebrazos', oblicuos: 'Oblicuos'
+      };
+
+      const CHART_DATA = {
+        semana: {
+          eyebrow: 'Volumen semanal', total: '12 480 kg', delta: '+8%',
+          labels: ['S44', 'S45', 'S46', 'S47', 'S48', 'S49', 'S50', 'S51'],
+          values: [8900, 10200, 9600, 11400, 10800, 11900, 11550, 12480]
+        },
+        mes: {
+          eyebrow: 'Volumen mensual', total: '48 300 kg', delta: '+12%',
+          labels: ['May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+          values: [36000, 38500, 41200, 39800, 42900, 44100, 43100, 48300]
+        },
+        anio: {
+          eyebrow: 'Volumen anual', total: '512 400 kg', delta: '+24%',
+          labels: ['19', '20', '21', '22', '23', '24', '25', '26'],
+          values: [180000, 220000, 285000, 320000, 360000, 395000, 413000, 512400]
+        }
+      };
+
+      const TAB_ITEMS = [
+        { id: 'hoy', label: 'Hoy', icon: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
+        { id: 'entrenar', label: 'Entrenar', icon: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>' },
+        { id: 'progreso', label: 'Progreso', icon: '<path d="M4 19h16M7 15v4M12 10v9M17 6v13"/>' },
+        { id: 'ejercicios', label: 'Ejercicios', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
+        { id: 'perfil', label: 'Perfil', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>' }
+      ];
+
+      function renderTabBars() {
+        document.querySelectorAll('.tab-bar').forEach(bar => {
+          const active = bar.dataset.tabActive;
+          bar.innerHTML = TAB_ITEMS.map(item => `
+            <button type="button" class="tab-item ${item.id === active ? 'active' : ''}"
+              data-tab-target="${item.id}" aria-label="${item.label}" ${item.id === active ? 'aria-current="page"' : ''}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.icon}</svg>
+              <span>${item.label}</span>
+            </button>
+          `).join('');
+        });
+        document.querySelectorAll('[data-tab-target]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = btn.dataset.tabTarget;
+            if (t === 'hoy' || t === 'entrenar' || t === 'progreso') selectScreen(t);
+          });
+        });
+      }
+
+      function positionThumb(container, thumb, activeBtn) {
+        if (!activeBtn || !thumb) return;
+        const btns = Array.from(container.querySelectorAll('.seg-btn'));
+        const idx = btns.indexOf(activeBtn);
+        const w = (container.clientWidth - 4) / btns.length;
+        thumb.style.width = `${w}px`;
+        thumb.style.transform = `translateX(${idx * w}px)`;
+      }
+
+      const stageSeg = document.getElementById('stageSeg');
+      const stageSegThumb = document.getElementById('stageSegThumb');
+
+      function selectScreen(screen) {
+        stageSeg.querySelectorAll('.seg-btn').forEach(btn => {
+          const active = btn.dataset.screen === screen;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+          if (active) positionThumb(stageSeg, stageSegThumb, btn);
+        });
+        document.querySelectorAll('.screen-slot').forEach(slot => {
+          slot.classList.toggle('mobile-active', slot.dataset.slot === screen);
+        });
+        if (window.innerWidth >= 1280) {
+          document.querySelectorAll('.phone-frame').forEach(f => f.classList.remove('highlighted'));
+          const target = document.getElementById(`frame-${screen}`);
+          if (target) {
+            target.classList.add('highlighted');
+            target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            setTimeout(() => target.classList.remove('highlighted'), 1200);
+          }
+        }
+      }
+      stageSeg.querySelectorAll('.seg-btn').forEach(btn => btn.addEventListener('click', () => selectScreen(btn.dataset.screen)));
+      document.getElementById('startWorkoutBtn').addEventListener('click', () => selectScreen('entrenar'));
+      document.querySelectorAll('[data-jump]').forEach(el => el.addEventListener('click', () => selectScreen(el.dataset.jump)));
+
+      // ---------- Muscle Map ----------
+      function getMuscleMeta(sets) {
+        if (sets <= 4) return { color: 'var(--muscle-low)', label: 'Poco', pillBg: '#3A3A3C', pillColor: '#FFFFFF' };
+        if (sets <= 9) return { color: 'var(--muscle-mod)', label: 'Medio', pillBg: 'var(--cyan)', pillColor: '#000000' };
+        if (sets <= 20) return { color: 'var(--muscle-opt)', label: 'Óptimo', pillBg: 'var(--lime)', pillColor: '#000000' };
+        return { color: 'var(--muscle-high)', label: 'Alto', pillBg: 'var(--pink)', pillColor: '#FFFFFF' };
+      }
+
+      function buildFrontSvg(width) {
+        const c = (m) => getMuscleMeta(MUSCLE_SETS[m]).color;
+        return `
+          <svg width="${width}" viewBox="0 0 120 260" aria-label="Vista frontal">
+            <ellipse cx="60" cy="21" rx="12" ry="15" fill="var(--body-silhouette)"/>
+            <rect x="54" y="34" width="12" height="10" rx="4" fill="var(--body-silhouette)"/>
+            <ellipse cx="14" cy="138" rx="6" ry="9" fill="var(--body-silhouette)"/>
+            <ellipse cx="106" cy="138" rx="6" ry="9" fill="var(--body-silhouette)"/>
+            <ellipse cx="44" cy="248" rx="9" ry="5" fill="var(--body-silhouette)"/>
+            <ellipse cx="76" cy="248" rx="9" ry="5" fill="var(--body-silhouette)"/>
+            <ellipse class="muscle-part" data-muscle="hombros" cx="31" cy="56" rx="12" ry="10" fill="${c('hombros')}"/>
+            <ellipse class="muscle-part" data-muscle="hombros" cx="89" cy="56" rx="12" ry="10" fill="${c('hombros')}"/>
+            <path class="muscle-part" data-muscle="pecho" d="M39 48 C46 44, 57 46, 58.5 52 L58.5 74 C49 77, 40 73, 38 64 Z" fill="${c('pecho')}"/>
+            <path class="muscle-part" data-muscle="pecho" d="M81 48 C74 44, 63 46, 61.5 52 L61.5 74 C71 77, 80 73, 82 64 Z" fill="${c('pecho')}"/>
+            <rect class="muscle-part" data-muscle="biceps" x="18" y="66" width="12" height="29" rx="6" transform="rotate(9 24 80)" fill="${c('biceps')}"/>
+            <rect class="muscle-part" data-muscle="biceps" x="90" y="66" width="12" height="29" rx="6" transform="rotate(-9 96 80)" fill="${c('biceps')}"/>
+            <rect class="muscle-part" data-muscle="antebrazos" x="12" y="96" width="10" height="34" rx="5" transform="rotate(7 17 113)" fill="${c('antebrazos')}"/>
+            <rect class="muscle-part" data-muscle="antebrazos" x="98" y="96" width="10" height="34" rx="5" transform="rotate(-7 103 113)" fill="${c('antebrazos')}"/>
+            <path class="muscle-part" data-muscle="oblicuos" d="M39 76 L46 79 L46 116 L40 120 C36 106, 36 90, 39 76 Z" fill="${c('oblicuos')}"/>
+            <path class="muscle-part" data-muscle="oblicuos" d="M81 76 L74 79 L74 116 L80 120 C84 106, 84 90, 81 76 Z" fill="${c('oblicuos')}"/>
+            <rect class="muscle-part" data-muscle="abdomen" x="48" y="79" width="24" height="44" rx="7" fill="${c('abdomen')}"/>
+            <rect class="muscle-part" data-muscle="cuadriceps" x="36" y="128" width="20" height="58" rx="9" fill="${c('cuadriceps')}"/>
+            <rect class="muscle-part" data-muscle="cuadriceps" x="64" y="128" width="20" height="58" rx="9" fill="${c('cuadriceps')}"/>
+            <ellipse cx="46" cy="192" rx="7" ry="5" fill="var(--body-silhouette)"/>
+            <ellipse cx="74" cy="192" rx="7" ry="5" fill="var(--body-silhouette)"/>
+            <rect class="muscle-part" data-muscle="gemelos" x="39" y="198" width="13" height="44" rx="6.5" fill="${c('gemelos')}"/>
+            <rect class="muscle-part" data-muscle="gemelos" x="68" y="198" width="13" height="44" rx="6.5" fill="${c('gemelos')}"/>
+          </svg>
+        `;
+      }
+
+      function buildBackSvg(width) {
+        const c = (m) => getMuscleMeta(MUSCLE_SETS[m]).color;
+        return `
+          <svg width="${width}" viewBox="0 0 120 260" aria-label="Vista trasera">
+            <ellipse cx="60" cy="21" rx="12" ry="15" fill="var(--body-silhouette)"/>
+            <rect x="54" y="34" width="12" height="10" rx="4" fill="var(--body-silhouette)"/>
+            <ellipse cx="14" cy="138" rx="6" ry="9" fill="var(--body-silhouette)"/>
+            <ellipse cx="106" cy="138" rx="6" ry="9" fill="var(--body-silhouette)"/>
+            <ellipse cx="44" cy="248" rx="9" ry="5" fill="var(--body-silhouette)"/>
+            <ellipse cx="76" cy="248" rx="9" ry="5" fill="var(--body-silhouette)"/>
+            <path class="muscle-part" data-muscle="trapecio" d="M43 44 L60 39 L77 44 L70 62 L50 62 Z" fill="${c('trapecio')}"/>
+            <ellipse class="muscle-part" data-muscle="hombros" cx="31" cy="56" rx="12" ry="10" fill="${c('hombros')}"/>
+            <ellipse class="muscle-part" data-muscle="hombros" cx="89" cy="56" rx="12" ry="10" fill="${c('hombros')}"/>
+            <path class="muscle-part" data-muscle="dorsales" d="M35 62 L58 65 L58 102 L42 104 C36 90, 34 75, 35 62 Z" fill="${c('dorsales')}"/>
+            <path class="muscle-part" data-muscle="dorsales" d="M85 62 L62 65 L62 102 L78 104 C84 90, 86 75, 85 62 Z" fill="${c('dorsales')}"/>
+            <rect class="muscle-part" data-muscle="triceps" x="18" y="66" width="12" height="29" rx="6" transform="rotate(9 24 80)" fill="${c('triceps')}"/>
+            <rect class="muscle-part" data-muscle="triceps" x="90" y="66" width="12" height="29" rx="6" transform="rotate(-9 96 80)" fill="${c('triceps')}"/>
+            <rect class="muscle-part" data-muscle="antebrazos" x="12" y="96" width="10" height="34" rx="5" transform="rotate(7 17 113)" fill="${c('antebrazos')}"/>
+            <rect class="muscle-part" data-muscle="antebrazos" x="98" y="96" width="10" height="34" rx="5" transform="rotate(-7 103 113)" fill="${c('antebrazos')}"/>
+            <rect class="muscle-part" data-muscle="lumbares" x="46" y="103" width="28" height="21" rx="7" fill="${c('lumbares')}"/>
+            <ellipse class="muscle-part" data-muscle="gluteos" cx="48" cy="136" rx="13" ry="13" fill="${c('gluteos')}"/>
+            <ellipse class="muscle-part" data-muscle="gluteos" cx="72" cy="136" rx="13" ry="13" fill="${c('gluteos')}"/>
+            <rect class="muscle-part" data-muscle="isquios" x="37" y="149" width="18" height="40" rx="8" fill="${c('isquios')}"/>
+            <rect class="muscle-part" data-muscle="isquios" x="65" y="149" width="18" height="40" rx="8" fill="${c('isquios')}"/>
+            <ellipse class="muscle-part" data-muscle="gemelos" cx="46" cy="216" rx="8" ry="22" fill="${c('gemelos')}"/>
+            <ellipse class="muscle-part" data-muscle="gemelos" cx="74" cy="216" rx="8" ry="22" fill="${c('gemelos')}"/>
+          </svg>
+        `;
+      }
+
+      function updateMuscleDetail(muscleKey) {
+        const sets = MUSCLE_SETS[muscleKey] || 0;
+        const meta = getMuscleMeta(sets);
+        document.getElementById('muscleName').textContent = MUSCLE_LABELS[muscleKey] || muscleKey;
+        document.getElementById('muscleSetsText').textContent = `${sets} series esta semana`;
+        const pill = document.getElementById('muscleStatusPill');
+        pill.textContent = meta.label;
+        pill.style.background = meta.pillBg;
+        pill.style.color = meta.pillColor;
+        document.querySelectorAll('#largeMuscleMap .muscle-part').forEach(el => {
+          el.classList.toggle('selected', el.dataset.muscle === muscleKey);
+        });
+      }
+
+      document.getElementById('largeMuscleMap').innerHTML = `
+        <div class="flex flex-col items-center gap-1">${buildFrontSvg(124)}<span class="text-[12px]" style="color: var(--label-2);">Frontal</span></div>
+        <div class="flex flex-col items-center gap-1">${buildBackSvg(124)}<span class="text-[12px]" style="color: var(--label-2);">Trasera</span></div>
+      `;
+      document.querySelectorAll('#largeMuscleMap .muscle-part').forEach(el => {
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('aria-label', MUSCLE_LABELS[el.dataset.muscle]);
+        el.addEventListener('click', () => updateMuscleDetail(el.dataset.muscle));
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); updateMuscleDetail(el.dataset.muscle); }
+        });
+      });
+      updateMuscleDetail('pecho');
+
+      // ---------- Chart ----------
+      const periodSeg = document.getElementById('periodSeg');
+      const periodSegThumb = document.getElementById('periodSegThumb');
+
+      function renderChart(period) {
+        const d = CHART_DATA[period];
+        document.getElementById('chartEyebrow').textContent = d.eyebrow;
+        document.getElementById('chartTotal').textContent = d.total;
+        document.getElementById('chartDelta').textContent = d.delta;
+        const maxVal = Math.max(...d.values);
+        const chartH = 100;
+        const barW = 24;
+        const gap = 16;
+        const startX = 8;
+
+        const bars = d.values.map((v, i) => {
+          const h = Math.max(10, Math.round((v / maxVal) * chartH));
+          const y = chartH - h + 8;
+          const x = startX + i * (barW + gap);
+          const isLast = i === d.values.length - 1;
+          return `
+            <rect class="bar-rect" x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="${isLast ? 'var(--lime)' : 'var(--bar-muted)'}"/>
+            <text x="${x + barW / 2}" y="130" text-anchor="middle" font-size="11" font-weight="${isLast ? '700' : '400'}" fill="${isLast ? 'var(--lime)' : 'var(--label-2)'}">${d.labels[i]}</text>
+          `;
+        }).join('');
+        document.getElementById('volumeChart').innerHTML = bars;
+      }
+
+      periodSeg.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          periodSeg.querySelectorAll('.seg-btn').forEach(b => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', String(active));
+          });
+          positionThumb(periodSeg, periodSegThumb, btn);
+          renderChart(btn.dataset.period);
+        });
+      });
+      renderChart('semana');
+
+      // ---------- Live Workout ----------
+      const EXERCISES = [
+        {
+          id: 'press-banca', name: 'Press banca', muscle: 'Pecho · Tríceps', prev: '80 × 8',
+          sets: [
+            { kg: '80', reps: '8', done: false },
+            { kg: '82.5', reps: '7', done: false },
+            { kg: '82.5', reps: '7', done: false },
+            { kg: '80', reps: '8', done: false }
+          ]
+        },
+        {
+          id: 'press-militar', name: 'Press militar', muscle: 'Hombros · Tríceps', prev: '45 × 10',
+          sets: [
+            { kg: '45', reps: '10', done: false },
+            { kg: '47.5', reps: '8', done: false },
+            { kg: '47.5', reps: '8', done: false }
+          ]
+        },
+        {
+          id: 'fondos', name: 'Fondos', muscle: 'Pecho · Tríceps', prev: 'PC × 12',
+          sets: [
+            { kg: 'PC', reps: '12', done: false },
+            { kg: 'PC', reps: '10', done: false },
+            { kg: 'PC', reps: '10', done: false }
+          ]
+        }
+      ];
+
+      function showToast(msg) {
+        const toast = document.getElementById('workoutToast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      const RING_CIRC = 2 * Math.PI * 23;
+      const restRing = document.getElementById('restRing');
+      restRing.setAttribute('stroke-dasharray', String(RING_CIRC));
+      let restRemaining = 90;
+      let restTotal = 90;
+      let restInterval = null;
+
+      function formatMMSS(sec) {
+        const s = Math.max(0, sec);
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function updateRestUI() {
+        document.getElementById('restDisplay').textContent = formatMMSS(restRemaining);
+        const pct = restTotal > 0 ? Math.max(0, Math.min(1, restRemaining / restTotal)) : 0;
+        restRing.setAttribute('stroke-dashoffset', String(RING_CIRC * (1 - pct)));
+      }
+
+      function startRestTimer(seconds = 90) {
+        restTotal = seconds;
+        restRemaining = seconds;
+        updateRestUI();
+        document.getElementById('restIsland').classList.add('visible');
+        clearInterval(restInterval);
+        restInterval = setInterval(() => {
+          restRemaining -= 1;
+          if (restRemaining <= 0) {
+            stopRestTimer();
+            showToast('¡A darle a la siguiente serie!');
+            return;
+          }
+          updateRestUI();
+        }, 1000);
+      }
+
+      function stopRestTimer() {
+        clearInterval(restInterval);
+        restInterval = null;
+        document.getElementById('restIsland').classList.remove('visible');
+      }
+
+      document.getElementById('restMinus').addEventListener('click', () => {
+        restRemaining = Math.max(0, restRemaining - 15);
+        if (restRemaining === 0) { stopRestTimer(); return; }
+        updateRestUI();
+      });
+      document.getElementById('restPlus').addEventListener('click', () => {
+        restRemaining += 15;
+        if (restRemaining > restTotal) restTotal = restRemaining;
+        updateRestUI();
+      });
+      document.getElementById('restSkip').addEventListener('click', stopRestTimer);
+
+      function updateDoneCounter() {
+        const total = EXERCISES.reduce((a, ex) => a + ex.sets.length, 0);
+        const done = EXERCISES.reduce((a, ex) => a + ex.sets.filter(s => s.done).length, 0);
+        document.getElementById('doneCounter').textContent = `${done}/${total}`;
+      }
+
+      function renderExercises() {
+        const container = document.getElementById('exercisesContainer');
+        container.innerHTML = EXERCISES.map((ex, ei) => `
+          <article class="fit-card p-3.5 mb-3.5">
+            <div class="flex items-start justify-between mb-2.5 px-1">
+              <div>
+                <h2 class="text-[18px] font-bold leading-tight m-0 text-white">${ex.name}</h2>
+                <div class="text-[12px]" style="color: var(--label-2);">${ex.muscle}</div>
+              </div>
+              <button type="button" aria-label="Opciones de ${ex.name}" class="w-7 h-7 rounded-full border-0 flex items-center justify-center cursor-pointer" style="background: var(--card-inner); color: var(--label-2);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+            <div class="grid items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider" style="grid-template-columns: 36px 1fr 64px 58px 40px; color: var(--label-2);">
+              <span class="text-center">Serie</span>
+              <span class="text-center">Anterior</span>
+              <span class="text-center">kg</span>
+              <span class="text-center">Reps</span>
+              <span class="text-center">✓</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              ${ex.sets.map((s, si) => `
+                <div class="set-row ${s.done ? 'done' : ''}">
+                  <span class="num-rounded text-[15px] font-bold text-center" style="color: ${s.done ? 'var(--lime)' : 'var(--label-2)'};">${si + 1}</span>
+                  <span class="tabular text-[13px] text-center" style="color: var(--label-2);">${ex.prev}</span>
+                  <input class="set-input" type="text" value="${s.kg}" aria-label="Kilos serie ${si + 1} de ${ex.name}" data-field="kg" data-ex="${ei}" data-set="${si}"/>
+                  <input class="set-input" type="text" value="${s.reps}" aria-label="Repeticiones serie ${si + 1} de ${ex.name}" data-field="reps" data-ex="${ei}" data-set="${si}"/>
+                  <button type="button" class="check-btn ${s.done ? 'checked' : ''}" aria-label="Marcar serie ${si + 1} de ${ex.name}" aria-pressed="${s.done}" data-toggle-ex="${ei}" data-toggle-set="${si}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+            <button type="button" data-add-set="${ei}" class="mt-2.5 w-full h-9 rounded-xl border-0 text-[14px] font-semibold cursor-pointer" style="background: var(--card-inner); color: var(--lime);">+ Agregar serie</button>
+          </article>
+        `).join('');
+
+        container.querySelectorAll('[data-toggle-ex]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const set = EXERCISES[Number(btn.dataset.toggleEx)].sets[Number(btn.dataset.toggleSet)];
+            set.done = !set.done;
+            renderExercises();
+            if (set.done) startRestTimer(90);
+          });
+        });
+        container.querySelectorAll('[data-field]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            EXERCISES[Number(inp.dataset.ex)].sets[Number(inp.dataset.set)][inp.dataset.field] = inp.value;
+          });
+        });
+        container.querySelectorAll('[data-add-set]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sets = EXERCISES[Number(btn.dataset.addSet)].sets;
+            const last = sets[sets.length - 1];
+            sets.push({ kg: last.kg, reps: last.reps, done: false });
+            renderExercises();
+          });
+        });
+        updateDoneCounter();
+      }
+
+      document.getElementById('finishWorkoutBtn').addEventListener('click', () => {
+        const done = EXERCISES.reduce((a, ex) => a + ex.sets.filter(s => s.done).length, 0);
+        stopRestTimer();
+        showToast(`Sesión finalizada (${done} series)`);
+      });
+      document.getElementById('cancelWorkoutBtn').addEventListener('click', () => {
+        stopRestTimer();
+        selectScreen('hoy');
+      });
+
+      // Live stopwatch
+      let elapsedSec = 12 * 60 + 34;
+      setInterval(() => {
+        elapsedSec += 1;
+        const h = Math.floor(elapsedSec / 3600);
+        const m = Math.floor((elapsedSec % 3600) / 60);
+        const s = elapsedSec % 60;
+        document.getElementById('stopwatch').textContent =
+          `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }, 1000);
+
+      renderTabBars();
+      renderExercises();
+
+      function syncThumbs() {
+        positionThumb(stageSeg, stageSegThumb, stageSeg.querySelector('.seg-btn.active'));
+        positionThumb(periodSeg, periodSegThumb, periodSeg.querySelector('.seg-btn.active'));
+      }
+      requestAnimationFrame(syncThumbs);
+      window.addEventListener('resize', syncThumbs);
+    })();
+  </script>
+</body>
+</html>

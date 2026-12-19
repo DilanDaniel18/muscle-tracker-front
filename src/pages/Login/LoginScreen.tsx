@@ -1,45 +1,17 @@
+import { Link } from 'react-router-dom';
 import type { LoginPageProps, UserSex } from './LoginTypes';
+import {
+  AlertCircleIcon,
+  BrandDumbbellIcon,
+  ChevronLeftIcon,
+  LockIcon,
+  MailIcon,
+  RulerIcon,
+  ScaleIcon,
+  UserCircleIcon,
+} from '../../components/Icons/AppleIcons';
+import { DatePicker } from '../../components/DatePicker';
 import './LoginScreen.css';
-
-function DumbbellBoltIcon() {
-  return (
-    <svg
-      className="mt-brand-icon"
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <g transform="rotate(-30 32 32)">
-        <rect x="8" y="22" width="3.5" height="20" rx="1.75" fill="currentColor" opacity="0.7" />
-        <rect x="13.5" y="17" width="5" height="30" rx="2.5" fill="currentColor" />
-        <rect x="19.5" y="25" width="2.5" height="14" rx="1" fill="currentColor" opacity="0.8" />
-        <rect x="22" y="28" width="20" height="8" rx="2" fill="currentColor" opacity="0.9" />
-        <rect x="42" y="25" width="2.5" height="14" rx="1" fill="currentColor" opacity="0.8" />
-        <rect x="45.5" y="17" width="5" height="30" rx="2.5" fill="currentColor" />
-        <rect x="52.5" y="22" width="3.5" height="20" rx="1.75" fill="currentColor" opacity="0.7" />
-
-        <path
-          d="M33.5 20L27 32H33L30.5 44L38 31H32L33.5 20Z"
-          fill="#38bdf8"
-          stroke="#091122"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-      </g>
-    </svg>
-  );
-}
-
-const PARTICLES = Array.from({ length: 28 }, (_, i) => ({
-  id: i,
-  left: `${(i * 13.7) % 96}%`,
-  top: `${(i * 17.3) % 94}%`,
-  size: `${(i % 3) * 1.5 + 2}px`,
-  delay: `${(i * 0.4) % 6}s`,
-  duration: `${4 + ((i * 0.7) % 5)}s`,
-  opacity: 0.2 + ((i % 5) * 0.15),
-}));
 
 export function LoginScreen({
   mode,
@@ -63,131 +35,169 @@ export function LoginScreen({
   onDismissNotification,
   onNavigateToDashboard,
 }: LoginPageProps) {
+  const showModeSegment = mode === 'login' || mode === 'register';
+
+  const headerCopy = (() => {
+    if (mode === 'register') {
+      return {
+        title: 'Crea tu cuenta',
+        subtitle: 'Empieza a registrar tu progreso en segundos.',
+      };
+    }
+    if (mode === 'additional-data') {
+      return {
+        title: 'Datos adicionales',
+        subtitle: pendingUser
+          ? `Hola ${pendingUser.name}, ingresa tus medidas para calibrar tus cargas.`
+          : 'Ingresa tus medidas para calibrar tus cargas.',
+      };
+    }
+    if (mode === 'welcome') {
+      return {
+        title: 'Sesión activa',
+        subtitle: 'Ya tienes una sesión iniciada en Muscle Tracker.',
+      };
+    }
+    return {
+      title: 'Inicia sesión',
+      subtitle: 'Control y seguimiento de tus entrenamientos.',
+    };
+  })();
+
   return (
-    <div className="mt-login-layout flex flex-col lg:flex-row">
-      <section className="mt-brand-panel flex-none lg:flex-[1.15] px-6 py-12 sm:px-10 sm:py-14 lg:p-16 xl:p-20 text-center lg:text-left" aria-label="Identidad de la marca">
-        <div className="mt-aurora-glow glow-1" aria-hidden="true" />
-        <div className="mt-aurora-glow glow-2" aria-hidden="true" />
-        <div className="mt-aurora-glow glow-3" aria-hidden="true" />
-        <div className="mt-aurora-wave" aria-hidden="true" />
-
-        <div className="mt-particles-container" aria-hidden="true">
-          {PARTICLES.map((p) => (
-            <span
-              key={p.id}
-              className="mt-particle"
-              style={{
-                left: p.left,
-                top: p.top,
-                width: p.size,
-                height: p.size,
-                animationDelay: p.delay,
-                animationDuration: p.duration,
-                opacity: p.opacity,
-              }}
-            />
-          ))}
+    <div className="mt-auth-page">
+      {/* Translucent Top Bar */}
+      <header className="mt-auth-topbar">
+        <div className="mt-auth-topbar-inner">
+          <Link to="/" className="mt-auth-back-link">
+            <ChevronLeftIcon size={18} />
+            <span>Muscle Tracker</span>
+          </Link>
         </div>
+      </header>
 
-        <div className="mt-brand-content mx-auto lg:mx-0">
-          <div className="mt-brand-title-wrap mb-4 lg:mb-7">
-            <h1 className="mt-brand-title">
-              <span className="mt-brand-title-row justify-center lg:justify-start">
-                Muscle
-                <DumbbellBoltIcon />
-              </span>
-              <span className="mt-brand-title-row justify-center lg:justify-start">
-                Tracker
-              </span>
-            </h1>
-          </div>
-          <p className="mt-brand-subtitle">
-            Control y seguimiento de tus
-            <br className="hidden lg:inline" />
-            entrenamientos, de manera sencilla.
-          </p>
-        </div>
-      </section>
-
-      <main className="mt-auth-panel flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-9 lg:py-16 border-t border-white/5 lg:border-t-0 lg:border-l lg:border-white/5" aria-label="Formulario de inicio y registro">
-        <div className="mt-auth-container">
-          {notification && (
-            <div
-              className={`mt-notification ${notification.type}`}
-              role="alert"
-              aria-live="polite"
-            >
-              <div className="mt-notification-content">
-                <span className="mt-notification-indicator" />
-                <span>{notification.message}</span>
-              </div>
-              <button
-                type="button"
-                className="mt-notification-close"
-                onClick={onDismissNotification}
-                aria-label="Cerrar notificación"
-              >
-                ×
-              </button>
+      <main className="mt-auth-main">
+        <div className="mt-auth-stack">
+          {/* Editorial Heading */}
+          <div className="mt-auth-heading">
+            <div className="mt-auth-brand-mark" aria-hidden="true">
+              <BrandDumbbellIcon size={22} />
             </div>
-          )}
+            <h1 className="mt-auth-title">{headerCopy.title}</h1>
+            <p className="mt-auth-subtitle">{headerCopy.subtitle}</p>
+          </div>
 
-          {mode === 'login' && (
-            <>
-              <div className="mt-auth-header">
-                <h2 className="mt-auth-welcome">Bienvenido</h2>
-                <h3 className="mt-auth-section-title">Iniciar sesión</h3>
+          {/* White Editorial Card */}
+          <section className="mt-auth-card" aria-label={headerCopy.title}>
+            {showModeSegment && (
+              <div
+                className="mt-seg-control mb-6"
+                role="tablist"
+                aria-label="Modo de acceso"
+                style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}
+              >
+                <div
+                  className="mt-seg-thumb"
+                  style={{
+                    width: 'calc(50% - 2px)',
+                    transform:
+                      mode === 'register' ? 'translateX(100%)' : 'translateX(0)',
+                  }}
+                />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'login'}
+                  className={`mt-seg-btn ${mode === 'login' ? 'active' : ''}`}
+                  onClick={() => onModeChange('login')}
+                >
+                  Iniciar sesión
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'register'}
+                  className={`mt-seg-btn ${mode === 'register' ? 'active' : ''}`}
+                  onClick={() => onModeChange('register')}
+                >
+                  Crear cuenta
+                </button>
               </div>
+            )}
 
-              <form className="mt-form" onSubmit={onLoginSubmit} noValidate>
-                <div className="mt-form-group">
-                  <label htmlFor="login-email" className="mt-label">
+            {notification && (
+              <div
+                className={`mt-auth-notice ${notification.type}`}
+                role="alert"
+                aria-live="polite"
+              >
+                <div className="mt-auth-notice-body">
+                  <AlertCircleIcon size={17} className="shrink-0" />
+                  <span>{notification.message}</span>
+                </div>
+                <button
+                  type="button"
+                  className="mt-auth-notice-close"
+                  onClick={onDismissNotification}
+                  aria-label="Cerrar notificación"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+
+            {mode === 'login' && (
+              <form className="mt-auth-form" onSubmit={onLoginSubmit} noValidate>
+                <div className="mt-field">
+                  <label htmlFor="login-email" className="mt-field-label">
                     Correo electrónico
                   </label>
-                  <div className={`mt-input-wrapper ${errors.email ? 'has-error' : ''}`}>
-                    <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">mail</span>
+                  <div className={`mt-input-box ${errors.email ? 'has-error' : ''}`}>
+                    <MailIcon size={17} className="mt-input-icon" />
                     <input
                       id="login-email"
                       type="email"
                       className="mt-input"
-                      placeholder="Ingresar correo electrónico"
+                      placeholder="tu@correo.com"
                       value={loginValues.email}
                       onChange={(e) => onLoginChange('email', e.target.value)}
                       autoComplete="email"
                       required
                     />
                   </div>
-                  {errors.email && <span className="mt-error-text">{errors.email}</span>}
+                  {errors.email && <span className="mt-field-error">{errors.email}</span>}
                 </div>
 
-                <div className="mt-form-group">
-                  <label htmlFor="login-password" className="mt-label">
+                <div className="mt-field">
+                  <label htmlFor="login-password" className="mt-field-label">
                     Contraseña
                   </label>
-                  <div className={`mt-input-wrapper ${errors.password ? 'has-error' : ''}`}>
-                    <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">lock</span>
+                  <div className={`mt-input-box ${errors.password ? 'has-error' : ''}`}>
+                    <LockIcon size={17} className="mt-input-icon" />
                     <input
                       id="login-password"
                       type="password"
                       className="mt-input"
-                      placeholder="Ingresar contraseña"
+                      placeholder="Tu contraseña"
                       value={loginValues.password}
                       onChange={(e) => onLoginChange('password', e.target.value)}
                       autoComplete="current-password"
                       required
                     />
                   </div>
-                  {errors.password && <span className="mt-error-text">{errors.password}</span>}
+                  {errors.password && (
+                    <span className="mt-field-error">{errors.password}</span>
+                  )}
                 </div>
 
                 <button
                   type="submit"
-                  className="mt-btn-primary"
+                  className="mt-auth-primary-btn"
                   disabled={isLoading}
                 >
                   {isLoading ? (
                     <>
-                      <span className="mt-spinner" aria-hidden="true" />
+                      <span className="mt-auth-spinner" aria-hidden="true" />
                       <span>Iniciando sesión...</span>
                     </>
                   ) : (
@@ -195,35 +205,17 @@ export function LoginScreen({
                   )}
                 </button>
               </form>
+            )}
 
-              <div className="mt-auth-footer">
-                <span>¿No tienes una cuenta?</span>
-                <button
-                  type="button"
-                  className="mt-link-btn"
-                  onClick={() => onModeChange('register')}
-                >
-                  Regístrate
-                </button>
-              </div>
-            </>
-          )}
-
-          {mode === 'register' && (
-            <>
-              <div className="mt-auth-header">
-                <h2 className="mt-auth-welcome">Bienvenido</h2>
-                <h3 className="mt-auth-section-title">Crear cuenta</h3>
-              </div>
-
-              <form className="mt-form" onSubmit={onRegisterSubmit} noValidate>
-                <div className="mt-form-row">
-                  <div className="mt-form-group">
-                    <label htmlFor="register-name" className="mt-label">
+            {mode === 'register' && (
+              <form className="mt-auth-form" onSubmit={onRegisterSubmit} noValidate>
+                <div className="mt-field-row">
+                  <div className="mt-field">
+                    <label htmlFor="register-name" className="mt-field-label">
                       Nombre
                     </label>
-                    <div className={`mt-input-wrapper ${errors.name ? 'has-error' : ''}`}>
-                      <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">person</span>
+                    <div className={`mt-input-box ${errors.name ? 'has-error' : ''}`}>
+                      <UserCircleIcon size={17} className="mt-input-icon" />
                       <input
                         id="register-name"
                         type="text"
@@ -234,55 +226,56 @@ export function LoginScreen({
                         required
                       />
                     </div>
-                    {errors.name && <span className="mt-error-text">{errors.name}</span>}
+                    {errors.name && <span className="mt-field-error">{errors.name}</span>}
                   </div>
 
-                  <div className="mt-form-group">
-                    <label htmlFor="register-lastname" className="mt-label">
+                  <div className="mt-field">
+                    <label htmlFor="register-lastname" className="mt-field-label">
                       Apellido
                     </label>
-                    <div className={`mt-input-wrapper ${errors.lastName ? 'has-error' : ''}`}>
-                      <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">person</span>
+                    <div className={`mt-input-box ${errors.lastName ? 'has-error' : ''}`}>
                       <input
                         id="register-lastname"
                         type="text"
-                        className="mt-input"
+                        className="mt-input mt-input-no-icon"
                         placeholder="Tu apellido"
                         value={registerValues.lastName}
                         onChange={(e) => onRegisterChange('lastName', e.target.value)}
                         required
                       />
                     </div>
-                    {errors.lastName && <span className="mt-error-text">{errors.lastName}</span>}
+                    {errors.lastName && (
+                      <span className="mt-field-error">{errors.lastName}</span>
+                    )}
                   </div>
                 </div>
 
-                <div className="mt-form-group">
-                  <label htmlFor="register-email" className="mt-label">
+                <div className="mt-field">
+                  <label htmlFor="register-email" className="mt-field-label">
                     Correo electrónico
                   </label>
-                  <div className={`mt-input-wrapper ${errors.email ? 'has-error' : ''}`}>
-                    <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">mail</span>
+                  <div className={`mt-input-box ${errors.email ? 'has-error' : ''}`}>
+                    <MailIcon size={17} className="mt-input-icon" />
                     <input
                       id="register-email"
                       type="email"
                       className="mt-input"
-                      placeholder="Ingresar correo electrónico"
+                      placeholder="tu@correo.com"
                       value={registerValues.email}
                       onChange={(e) => onRegisterChange('email', e.target.value)}
                       autoComplete="email"
                       required
                     />
                   </div>
-                  {errors.email && <span className="mt-error-text">{errors.email}</span>}
+                  {errors.email && <span className="mt-field-error">{errors.email}</span>}
                 </div>
 
-                <div className="mt-form-group">
-                  <label htmlFor="register-password" className="mt-label">
+                <div className="mt-field">
+                  <label htmlFor="register-password" className="mt-field-label">
                     Contraseña
                   </label>
-                  <div className={`mt-input-wrapper ${errors.password ? 'has-error' : ''}`}>
-                    <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">lock</span>
+                  <div className={`mt-input-box ${errors.password ? 'has-error' : ''}`}>
+                    <LockIcon size={17} className="mt-input-icon" />
                     <input
                       id="register-password"
                       type="password"
@@ -294,17 +287,19 @@ export function LoginScreen({
                       required
                     />
                   </div>
-                  {errors.password && <span className="mt-error-text">{errors.password}</span>}
+                  {errors.password && (
+                    <span className="mt-field-error">{errors.password}</span>
+                  )}
                 </div>
 
                 <button
                   type="submit"
-                  className="mt-btn-primary"
+                  className="mt-auth-primary-btn"
                   disabled={isLoading}
                 >
                   {isLoading ? (
                     <>
-                      <span className="mt-spinner" aria-hidden="true" />
+                      <span className="mt-auth-spinner" aria-hidden="true" />
                       <span>Creando cuenta...</span>
                     </>
                   ) : (
@@ -312,97 +307,94 @@ export function LoginScreen({
                   )}
                 </button>
               </form>
+            )}
 
-              <div className="mt-auth-footer">
-                <span>¿Ya tienes una cuenta?</span>
-                <button
-                  type="button"
-                  className="mt-link-btn"
-                  onClick={() => onModeChange('login')}
-                >
-                  Iniciar sesión
-                </button>
-              </div>
-            </>
-          )}
-
-          {mode === 'additional-data' && (
-            <>
-              <div className="mt-auth-header">
-                <h2 className="mt-auth-welcome">Casi listo</h2>
-                <h3 className="mt-auth-section-title">Datos adicionales</h3>
-                <p className="mt-auth-hint">
-                  {pendingUser ? `Hola ${pendingUser.name}, ingresa ` : 'Ingresa '}
-                  tus medidas para calcular tus cargas y sobrecarga progresiva.
-                </p>
-              </div>
-
-              <form className="mt-form" onSubmit={onAdditionalSubmit} noValidate>
-                <div className="mt-form-group">
-                  <label htmlFor="add-birthdate" className="mt-label">
+            {mode === 'additional-data' && (
+              <form className="mt-auth-form" onSubmit={onAdditionalSubmit} noValidate>
+                <div className="mt-field">
+                  <label htmlFor="add-birthdate" className="mt-field-label">
                     Fecha de nacimiento
                   </label>
-                  <div className={`mt-input-wrapper ${errors.birthDate ? 'has-error' : ''}`}>
-                    <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">calendar_today</span>
-                    <input
-                      id="add-birthdate"
-                      type="date"
-                      className="mt-input"
-                      value={additionalValues.birthDate}
-                      onChange={(e) => onAdditionalChange('birthDate', e.target.value)}
-                      required
-                    />
-                  </div>
+                  <DatePicker
+                    id="add-birthdate"
+                    variant="field"
+                    value={additionalValues.birthDate}
+                    onChange={(iso) => onAdditionalChange('birthDate', iso)}
+                    placeholder="Seleccionar fecha"
+                    hasError={Boolean(errors.birthDate)}
+                  />
                   {errors.birthDate && (
-                    <span className="mt-error-text">{errors.birthDate}</span>
+                    <span className="mt-field-error">{errors.birthDate}</span>
                   )}
                 </div>
 
-                <div className="mt-form-row">
-                  <div className="mt-form-group">
-                    <label htmlFor="add-weight" className="mt-label">
+                <div className="mt-field-row">
+                  <div className="mt-field">
+                    <label htmlFor="add-weight" className="mt-field-label">
                       Peso (kg)
                     </label>
-                    <div className={`mt-input-wrapper ${errors.weight ? 'has-error' : ''}`}>
-                      <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">scale</span>
+                    <div className={`mt-input-box ${errors.weight ? 'has-error' : ''}`}>
+                      <ScaleIcon size={17} className="mt-input-icon" />
                       <input
                         id="add-weight"
                         type="number"
                         step="0.1"
-                        className="mt-input"
-                        placeholder="Ej. 75.5"
+                        className="mt-input tabular"
+                        placeholder="75.5"
                         value={additionalValues.weight}
                         onChange={(e) => onAdditionalChange('weight', e.target.value)}
                         required
                       />
                     </div>
-                    {errors.weight && <span className="mt-error-text">{errors.weight}</span>}
+                    {errors.weight && (
+                      <span className="mt-field-error">{errors.weight}</span>
+                    )}
                   </div>
 
-                  <div className="mt-form-group">
-                    <label htmlFor="add-height" className="mt-label">
+                  <div className="mt-field">
+                    <label htmlFor="add-height" className="mt-field-label">
                       Altura (cm)
                     </label>
-                    <div className={`mt-input-wrapper ${errors.height ? 'has-error' : ''}`}>
-                      <span className="material-symbols-outlined mt-field-icon" aria-hidden="true">straighten</span>
+                    <div className={`mt-input-box ${errors.height ? 'has-error' : ''}`}>
+                      <RulerIcon size={17} className="mt-input-icon" />
                       <input
                         id="add-height"
                         type="number"
                         step="1"
-                        className="mt-input"
-                        placeholder="Ej. 175"
+                        className="mt-input tabular"
+                        placeholder="175"
                         value={additionalValues.height}
                         onChange={(e) => onAdditionalChange('height', e.target.value)}
                         required
                       />
                     </div>
-                    {errors.height && <span className="mt-error-text">{errors.height}</span>}
+                    {errors.height && (
+                      <span className="mt-field-error">{errors.height}</span>
+                    )}
                   </div>
                 </div>
 
-                <div className="mt-form-group">
-                  <label className="mt-label">Sexo biológico</label>
-                  <div className="mt-sex-selector">
+                <div className="mt-field">
+                  <span className="mt-field-label">Sexo biológico</span>
+                  <div
+                    className="mt-seg-control"
+                    role="radiogroup"
+                    aria-label="Sexo biológico"
+                    style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}
+                  >
+                    {additionalValues.sex && (
+                      <div
+                        className="mt-seg-thumb"
+                        style={{
+                          width: 'calc(33.333% - 2px)',
+                          transform: `translateX(${
+                            (['M', 'F', 'O'] as UserSex[]).indexOf(
+                              additionalValues.sex
+                            ) * 100
+                          }%)`,
+                        }}
+                      />
+                    )}
                     {(['M', 'F', 'O'] as UserSex[]).map((sexKey) => {
                       const labels: Record<UserSex, string> = {
                         M: 'Masculino',
@@ -414,7 +406,9 @@ export function LoginScreen({
                         <button
                           key={sexKey}
                           type="button"
-                          className={`mt-sex-btn ${isSelected ? 'selected' : ''}`}
+                          role="radio"
+                          aria-checked={isSelected}
+                          className={`mt-seg-btn ${isSelected ? 'active' : ''}`}
                           onClick={() => onAdditionalChange('sex', sexKey)}
                         >
                           {labels[sexKey]}
@@ -422,17 +416,17 @@ export function LoginScreen({
                       );
                     })}
                   </div>
-                  {errors.sex && <span className="mt-error-text">{errors.sex}</span>}
+                  {errors.sex && <span className="mt-field-error">{errors.sex}</span>}
                 </div>
 
                 <button
                   type="submit"
-                  className="mt-btn-primary"
+                  className="mt-auth-primary-btn"
                   disabled={isLoading}
                 >
                   {isLoading ? (
                     <>
-                      <span className="mt-spinner" aria-hidden="true" />
+                      <span className="mt-auth-spinner" aria-hidden="true" />
                       <span>Guardando datos...</span>
                     </>
                   ) : (
@@ -442,57 +436,52 @@ export function LoginScreen({
 
                 <button
                   type="button"
-                  className="mt-btn-skip"
+                  className="mt-auth-secondary-btn"
                   onClick={onSkipAdditional}
                 >
                   Omitir por ahora
                 </button>
               </form>
-            </>
-          )}
+            )}
 
-          {mode === 'welcome' && currentUser && (
-            <>
-              <div className="mt-auth-header">
-                <h2 className="mt-auth-welcome">¡Hola de nuevo!</h2>
-                <h3 className="mt-auth-section-title">Sesión activa</h3>
-              </div>
-
-              <div className="mt-welcome-card">
-                <div className="mt-user-header">
-                  <div className="mt-avatar-circle">
+            {mode === 'welcome' && currentUser && (
+              <div className="mt-welcome-stack">
+                <div className="mt-welcome-profile">
+                  <div className="mt-welcome-avatar">
                     {(currentUser.name || 'U').charAt(0).toUpperCase()}
                   </div>
-                  <div className="mt-user-meta">
-                    <h4>{`${currentUser.name} ${currentUser.lastName || ''}`}</h4>
-                    <p>{currentUser.email}</p>
+                  <div className="min-w-0">
+                    <h2 className="mt-welcome-name truncate">
+                      {currentUser.name} {currentUser.lastName || ''}
+                    </h2>
+                    <p className="mt-welcome-email truncate">{currentUser.email}</p>
                   </div>
                 </div>
 
                 {(currentUser.weight || currentUser.height || currentUser.sex) && (
-                  <div className="mt-stats-grid">
-                    <div className="mt-stat-item">
-                      <span className="mt-stat-label">Peso</span>
-                      <span className="mt-stat-value">
-                        {currentUser.weight ? `${currentUser.weight} kg` : '-'}
-                      </span>
+                  <div className="mt-welcome-metrics">
+                    <div className="mt-welcome-metric">
+                      <span>Peso</span>
+                      <strong className="tabular">
+                        {currentUser.weight ? `${currentUser.weight} kg` : '—'}
+                      </strong>
                     </div>
-                    <div className="mt-stat-item">
-                      <span className="mt-stat-label">Altura</span>
-                      <span className="mt-stat-value">
-                        {currentUser.height ? `${currentUser.height} cm` : '-'}
-                      </span>
+                    <div className="mt-welcome-metric">
+                      <span>Altura</span>
+                      <strong className="tabular">
+                        {currentUser.height ? `${currentUser.height} cm` : '—'}
+                      </strong>
                     </div>
-                    <div className="mt-stat-item">
-                      <span className="mt-stat-label">Sexo</span>
-                      <span className="mt-stat-value">{currentUser.sex || '-'}</span>
+                    <div className="mt-welcome-metric">
+                      <span>Sexo</span>
+                      <strong>{currentUser.sex || '—'}</strong>
                     </div>
                   </div>
                 )}
 
                 <button
                   type="button"
-                  className="mt-btn-primary"
+                  className="mt-auth-primary-btn"
                   onClick={onNavigateToDashboard}
                 >
                   Ir al Dashboard
@@ -500,13 +489,28 @@ export function LoginScreen({
 
                 <button
                   type="button"
-                  className="mt-btn-outline"
+                  className="mt-auth-secondary-btn"
                   onClick={onLogout}
                 >
                   Cerrar sesión
                 </button>
               </div>
-            </>
+            )}
+          </section>
+
+          {showModeSegment && (
+            <p className="mt-auth-switch-hint">
+              {mode === 'login' ? '¿Aún no tienes una cuenta? ' : '¿Ya tienes una cuenta? '}
+              <button
+                type="button"
+                className="mt-auth-link"
+                onClick={() =>
+                  onModeChange(mode === 'login' ? 'register' : 'login')
+                }
+              >
+                {mode === 'login' ? 'Regístrate' : 'Inicia sesión'}
+              </button>
+            </p>
           )}
         </div>
       </main>
