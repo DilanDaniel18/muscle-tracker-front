@@ -1,47 +1,109 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ACTIVITY_OPTIONS,
   BEGINNER_ACTIVITY_OPTION,
   FREQUENCY_OPTIONS,
   TOTAL_ONBOARDING_STEPS,
   type OnboardingScreenProps,
-  type OnboardingStep,
   type UserSex,
 } from './OnboardingTypes';
+import {
+  AlertCircleIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+} from '../../components/Icons/AppleIcons';
+import { DatePicker } from '../../components/DatePicker';
+import { TopBar } from '../../components/TopBar';
+import { BottomNav } from '../../components/BottomNav';
 import './OnboardingScreen.css';
 
-function DumbbellBoltIcon() {
+interface WheelPickerProps {
+  min: number;
+  max: number;
+  value: number;
+  unit: string;
+  label: string;
+  onChange: (value: number) => void;
+}
+
+const WHEEL_ITEM_HEIGHT = 34;
+
+function WheelPicker({ min, max, value, unit, label, onChange }: WheelPickerProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<number | null>(null);
+
+  const clampedValue = Math.max(min, Math.min(max, Math.round(value)));
+  const items = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = (clampedValue - min) * WHEEL_ITEM_HEIGHT;
+  }, [clampedValue, min]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const idx = Math.max(
+      0,
+      Math.min(max - min, Math.round(el.scrollTop / WHEEL_ITEM_HEIGHT))
+    );
+    const nextVal = min + idx;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => {
+      if (nextVal !== clampedValue) {
+        onChange(nextVal);
+      }
+    }, 60);
+  };
+
   return (
-    <svg
-      className="mt-ob-brand-icon"
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <g transform="rotate(-30 32 32)">
-        <rect x="8" y="22" width="3.5" height="20" rx="1.75" fill="currentColor" opacity="0.7" />
-        <rect x="13.5" y="17" width="5" height="30" rx="2.5" fill="currentColor" />
-        <rect x="19.5" y="25" width="2.5" height="14" rx="1" fill="currentColor" opacity="0.8" />
-        <rect x="22" y="28" width="20" height="8" rx="2" fill="currentColor" opacity="0.9" />
-        <rect x="42" y="25" width="2.5" height="14" rx="1" fill="currentColor" opacity="0.8" />
-        <rect x="45.5" y="17" width="5" height="30" rx="2.5" fill="currentColor" />
-        <rect x="52.5" y="22" width="3.5" height="20" rx="1.75" fill="currentColor" opacity="0.7" />
-        <path
-          d="M33.5 20L27 32H33L30.5 44L38 31H32L33.5 20Z"
-          fill="#38bdf8"
-          stroke="#091122"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-      </g>
-    </svg>
+    <div className="mt-wheel-wrap">
+      <div className="mt-wheel-fade-top" aria-hidden="true" />
+      <div className="mt-wheel-highlight" aria-hidden="true" />
+      <div
+        ref={scrollRef}
+        className="mt-wheel-scroll"
+        aria-label={label}
+        onScroll={handleScroll}
+      >
+        {items.map((itemVal, idx) => (
+          <button
+            key={itemVal}
+            type="button"
+            className={`mt-wheel-item ${itemVal === clampedValue ? 'active' : ''}`}
+            onClick={() => {
+              scrollRef.current?.scrollTo({
+                top: idx * WHEEL_ITEM_HEIGHT,
+                behavior: 'smooth',
+              });
+              onChange(itemVal);
+            }}
+          >
+            {itemVal} {unit}
+          </button>
+        ))}
+      </div>
+      <div className="mt-wheel-fade-bottom" aria-hidden="true" />
+    </div>
   );
 }
 
-const SEX_OPTIONS: { value: UserSex; label: string; icon: string }[] = [
-  { value: 'M', label: 'Masculino', icon: 'male' },
-  { value: 'F', label: 'Femenino', icon: 'female' },
-  { value: 'O', label: 'Otro', icon: 'transgender' },
+const SEX_OPTIONS: { value: UserSex; label: string }[] = [
+  { value: 'M', label: 'Masculino' },
+  { value: 'F', label: 'Femenino' },
+  { value: 'O', label: 'Otro' },
 ];
 
 export function OnboardingScreen({
@@ -50,6 +112,8 @@ export function OnboardingScreen({
   values,
   errors,
   isSubmitting,
+  isEditMode = false,
+  isLoadingProfile = false,
   onNextStep,
   onPrevStep,
   onPhysicalFieldChange,
@@ -59,702 +123,605 @@ export function OnboardingScreen({
   onSelectFrequency,
   onFinalSubmit,
   onDismissError,
+  onLogout,
+  onCancelEdit,
 }: OnboardingScreenProps) {
-  const isFullScreenStatement = step === 1 || step === 3 || step === 5;
+  const [openDrawer, setOpenDrawer] = useState<
+    'birthDate' | 'height' | 'weight' | null
+  >(null);
+
+  const isStatement = step === 1 || step === 3 || step === 5;
   const progressPercentage = Math.round((step / TOTAL_ONBOARDING_STEPS) * 100);
 
-  return (
-    <div className="mt-ob-layout">
-      {/* Ambient Background */}
-      <div className="mt-ob-aurora glow-1" aria-hidden="true" />
-      <div className="mt-ob-aurora glow-2" aria-hidden="true" />
-      <div className="mt-ob-aurora glow-3" aria-hidden="true" />
-      <div className="mt-ob-grid-overlay" aria-hidden="true" />
+  const parsedHeight = parseInt(values.height, 10);
+  const wheelHeight =
+    !Number.isNaN(parsedHeight) && parsedHeight > 0 ? parsedHeight : 175;
 
-      {/* Top Progress & Brand Header */}
+  const parsedWeight = parseFloat(values.weight);
+  const wheelWeight =
+    !Number.isNaN(parsedWeight) && parsedWeight > 0 ? parsedWeight : 74;
+
+  const isStep4Invalid =
+    step === 4 && !values.isBeginner && values.activityTypes.length === 0;
+  const isStep6Invalid = step === 6 && !values.exerciseFrequency;
+
+  const sexIndex = values.sex
+    ? SEX_OPTIONS.findIndex((o) => o.value === values.sex)
+    : -1;
+
+  const physicalFieldsBlock = (
+    <>
+      <div className="mt-ios-group">
+        {/* Fecha de nacimiento */}
+        <DatePicker
+          id="ob-birthdate"
+          variant="grouped"
+          label="Fecha de nacimiento"
+          value={values.birthDate}
+          onChange={(iso) => onPhysicalFieldChange('birthDate', iso)}
+          isOpen={openDrawer === 'birthDate'}
+          onOpenChange={(next) => setOpenDrawer(next ? 'birthDate' : null)}
+          hasError={Boolean(errors.birthDate)}
+        />
+
+        {/* Estatura */}
+        <button
+          type="button"
+          className="mt-ios-row mt-ios-row-btn"
+          aria-expanded={openDrawer === 'height'}
+          onClick={() =>
+            setOpenDrawer((prev) => (prev === 'height' ? null : 'height'))
+          }
+        >
+          <span className="mt-ios-row-label">Estatura</span>
+          <span
+            className={`mt-ios-row-value tabular ${
+              openDrawer === 'height' ? 'is-active' : ''
+            }`}
+          >
+            {values.height ? `${values.height} cm` : 'Seleccionar'}
+          </span>
+        </button>
+        <div
+          className={`mt-wheel-drawer ${openDrawer === 'height' ? 'open' : ''}`}
+        >
+          <WheelPicker
+            min={140}
+            max={210}
+            value={wheelHeight}
+            unit="cm"
+            label="Selector de estatura en centímetros"
+            onChange={(v) => onPhysicalFieldChange('height', String(v))}
+          />
+          <div className="mt-wheel-direct">
+            <label htmlFor="ob-height-input">Valor exacto (cm)</label>
+            <input
+              id="ob-height-input"
+              type="number"
+              step="1"
+              min="40"
+              max="280"
+              placeholder="175"
+              value={values.height}
+              onChange={(e) => onPhysicalFieldChange('height', e.target.value)}
+              className="tabular"
+            />
+          </div>
+        </div>
+
+        {/* Peso */}
+        <button
+          type="button"
+          className="mt-ios-row mt-ios-row-btn"
+          aria-expanded={openDrawer === 'weight'}
+          onClick={() =>
+            setOpenDrawer((prev) => (prev === 'weight' ? null : 'weight'))
+          }
+        >
+          <span className="mt-ios-row-label">Peso</span>
+          <span
+            className={`mt-ios-row-value tabular ${
+              openDrawer === 'weight' ? 'is-active' : ''
+            }`}
+          >
+            {values.weight ? `${values.weight} kg` : 'Seleccionar'}
+          </span>
+        </button>
+        <div
+          className={`mt-wheel-drawer ${openDrawer === 'weight' ? 'open' : ''}`}
+        >
+          <WheelPicker
+            min={40}
+            max={150}
+            value={wheelWeight}
+            unit="kg"
+            label="Selector de peso en kilogramos"
+            onChange={(v) => onPhysicalFieldChange('weight', String(v))}
+          />
+          <div className="mt-wheel-direct">
+            <label htmlFor="ob-weight-input">Valor exacto (kg)</label>
+            <input
+              id="ob-weight-input"
+              type="number"
+              step="0.1"
+              min="1"
+              max="999"
+              placeholder="75.5"
+              value={values.weight}
+              onChange={(e) => onPhysicalFieldChange('weight', e.target.value)}
+              className="tabular"
+            />
+          </div>
+        </div>
+      </div>
+
+      {(errors.birthDate || errors.height || errors.weight) && (
+        <div className="mt-ob-errors-stack">
+          {errors.birthDate && (
+            <span className="mt-ob-error">{errors.birthDate}</span>
+          )}
+          {errors.height && (
+            <span className="mt-ob-error">{errors.height}</span>
+          )}
+          {errors.weight && (
+            <span className="mt-ob-error">{errors.weight}</span>
+          )}
+        </div>
+      )}
+
+      <div className="mt-ob-group-label">Sexo</div>
+      <div
+        className="mt-ob-seg"
+        role="radiogroup"
+        aria-label="Selecciona tu sexo"
+      >
+        {sexIndex >= 0 && (
+          <div
+            className="mt-ob-seg-thumb"
+            style={{
+              width: 'calc(33.333% - 2px)',
+              transform: `translateX(${sexIndex * 100}%)`,
+            }}
+          />
+        )}
+        {SEX_OPTIONS.map((option) => {
+          const isSelected = values.sex === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              className={`mt-ob-seg-btn ${isSelected ? 'active' : ''}`}
+              onClick={() => onPhysicalFieldChange('sex', option.value)}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+      {errors.sex && <span className="mt-ob-error mt-2 block">{errors.sex}</span>}
+    </>
+  );
+
+  const activitiesBlock = (
+    <>
+      <div
+        className="mt-ios-group"
+        role="group"
+        aria-label="Opciones de tipos de ejercicio"
+      >
+        {ACTIVITY_OPTIONS.map((activity) => {
+          const isSelected =
+            !values.isBeginner && values.activityTypes.includes(activity.label);
+          return (
+            <button
+              key={activity.id}
+              type="button"
+              aria-pressed={isSelected}
+              className="mt-ios-row mt-ios-row-btn"
+              onClick={() => onToggleActivity(activity.label)}
+            >
+              <span className="mt-ios-row-label">{activity.label}</span>
+              <span className="mt-ios-check-slot" aria-hidden="true">
+                {isSelected && <CheckIcon size={18} />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-ob-group-label">O si estás dando el primer paso</div>
+      <div className="mt-ios-group">
+        <button
+          type="button"
+          aria-pressed={values.isBeginner}
+          className="mt-ios-row mt-ios-row-btn"
+          onClick={onSelectBeginner}
+        >
+          <span className="mt-ios-row-label">{BEGINNER_ACTIVITY_OPTION}</span>
+          <span className="mt-ios-check-slot" aria-hidden="true">
+            {values.isBeginner && <CheckIcon size={18} />}
+          </span>
+        </button>
+      </div>
+
+      {errors.activityTypes && (
+        <span className="mt-ob-error mt-3 block">{errors.activityTypes}</span>
+      )}
+    </>
+  );
+
+  const frequencyBlock = (
+    <>
+      <div
+        className="mt-ios-group"
+        role="radiogroup"
+        aria-label="Frecuencia semanal de ejercicio"
+      >
+        {FREQUENCY_OPTIONS.map((option) => {
+          const isSelected = values.exerciseFrequency === option.label;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              className="mt-ios-row mt-ios-row-btn"
+              onClick={() => onSelectFrequency(option.label)}
+            >
+              <span className="mt-ios-row-label flex-1 pr-2">
+                {option.label}
+              </span>
+              <span className="mt-ob-freq-badge">{option.badge}</span>
+              <span className="mt-ios-check-slot" aria-hidden="true">
+                {isSelected && <CheckIcon size={18} />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {errors.exerciseFrequency && (
+        <span className="mt-ob-error mt-3 block">
+          {errors.exerciseFrequency}
+        </span>
+      )}
+    </>
+  );
+
+  /* ==================== EDIT MODE (EXISTING PROFILE) ==================== */
+  if (isEditMode) {
+    return (
+      <div className="mt-ob-page is-grouped">
+        <TopBar user={user} onLogout={onLogout} />
+
+        <main className="mt-ob-edit-main">
+          <div className="mt-ob-edit-container">
+            <header className="mt-ob-edit-header">
+              <p className="mt-ob-eyebrow">Tu cuenta</p>
+              <h1 className="mt-ob-edit-title">Perfil físico.</h1>
+              <p className="mt-ob-section-sub mb-0">
+                Revisa tu información registrada y edita solo lo que necesites.
+              </p>
+            </header>
+
+            {errors.general && (
+              <div className="mt-ob-alert" role="alert">
+                <div className="mt-ob-alert-content">
+                  <AlertCircleIcon size={18} className="shrink-0" />
+                  <span>{errors.general}</span>
+                </div>
+                <button
+                  type="button"
+                  className="mt-ob-alert-close"
+                  onClick={onDismissError}
+                  aria-label="Cerrar alerta"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+
+            {isLoadingProfile ? (
+              <div className="mt-ob-edit-loading" aria-busy="true">
+                Cargando tu perfil guardado...
+              </div>
+            ) : (
+              <form
+                className="mt-ob-edit-form"
+                onSubmit={onFinalSubmit}
+                noValidate
+              >
+                <section aria-labelledby="edit-physical-heading">
+                  <h2 id="edit-physical-heading" className="mt-ob-edit-sec-title">
+                    Datos corporales
+                  </h2>
+                  {physicalFieldsBlock}
+                  <p className="mt-ob-helper">
+                    Toca Fecha de nacimiento, Estatura o Peso para modificarlos.
+                  </p>
+                </section>
+
+                <section aria-labelledby="edit-activities-heading">
+                  <h2
+                    id="edit-activities-heading"
+                    className="mt-ob-edit-sec-title"
+                  >
+                    Tipos de ejercicio
+                  </h2>
+                  {activitiesBlock}
+                </section>
+
+                <section aria-labelledby="edit-frequency-heading">
+                  <h2
+                    id="edit-frequency-heading"
+                    className="mt-ob-edit-sec-title"
+                  >
+                    Frecuencia semanal
+                  </h2>
+                  {frequencyBlock}
+                </section>
+
+                <div className="mt-ob-edit-actions">
+                  {onCancelEdit && (
+                    <button
+                      type="button"
+                      className="mt-ob-cancel-btn"
+                      onClick={onCancelEdit}
+                      disabled={isSubmitting}
+                    >
+                      Cancelar
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="mt-ob-cta mt-ob-edit-save"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <span className="mt-ob-spinner" aria-hidden="true" />
+                        <span>Guardando cambios...</span>
+                      </>
+                    ) : (
+                      'Guardar cambios'
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </main>
+
+        <BottomNav />
+      </div>
+    );
+  }
+
+  /* ==================== FIRST-TIME 6-STEP ONBOARDING ==================== */
+  return (
+    <div className={`mt-ob-page ${isStatement ? 'is-statement' : 'is-grouped'}`}>
+      {/* Top Progress Bar */}
       <header className="mt-ob-header">
         <div className="mt-ob-header-inner">
-          <div className="mt-ob-brand">
-            <div className="mt-ob-brand-logo">
-              <DumbbellBoltIcon />
-            </div>
-            <span className="mt-ob-brand-name">
-              Muscle<span>Tracker</span>
-            </span>
+          {step > 1 ? (
+            <button
+              type="button"
+              className="mt-ob-back-btn"
+              onClick={onPrevStep}
+              aria-label="Paso anterior"
+            >
+              <ChevronLeftIcon size={20} />
+            </button>
+          ) : user?.onboardingCompleted ? (
+            <Link to="/dashboard" className="mt-ob-cancel-link">
+              Cancelar
+            </Link>
+          ) : (
+            <span className="mt-ob-back-spacer" aria-hidden="true" />
+          )}
+
+          <div
+            className="mt-ob-progress-track"
+            role="progressbar"
+            aria-valuenow={progressPercentage}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Progreso del onboarding: paso ${step} de ${TOTAL_ONBOARDING_STEPS}`}
+          >
+            <div
+              className="mt-ob-progress-fill"
+              style={{ width: `${progressPercentage}%` }}
+            />
           </div>
 
-          <div className="mt-ob-step-meta">
-            <span className="mt-ob-step-badge">
-              Paso {step} de {TOTAL_ONBOARDING_STEPS}
-            </span>
-            <div
-              className="mt-ob-progress-track"
-              role="progressbar"
-              aria-valuenow={progressPercentage}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={`Progreso del onboarding: paso ${step} de ${TOTAL_ONBOARDING_STEPS}`}
-            >
-              <div
-                className="mt-ob-progress-fill"
-                style={{ width: `${progressPercentage}%` }}
-              />
-            </div>
-          </div>
+          <span className="mt-ob-step-count tabular">
+            {step}/{TOTAL_ONBOARDING_STEPS}
+          </span>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main
-        className={`mt-ob-main ${
-          isFullScreenStatement ? 'mt-ob-main-fullscreen' : 'mt-ob-main-form'
-        }`}
-      >
-        {errors.general && (
-          <div className="mt-ob-alert" role="alert">
-            <div className="mt-ob-alert-content">
-              <span className="material-symbols-outlined" aria-hidden="true">
-                error
-              </span>
-              <span>{errors.general}</span>
-            </div>
-            <button
-              type="button"
-              className="mt-ob-alert-close"
-              onClick={onDismissError}
-              aria-label="Cerrar alerta"
-            >
-              ×
-            </button>
-          </div>
-        )}
-
-        {/* STEP 1: Full-screen intro statement */}
-        {step === 1 && (
-          <section
-            key="step-1"
-            className="mt-ob-statement-screen"
-            aria-labelledby="ob-step1-heading"
-          >
-            <div className="mt-ob-statement-icon-ring">
-              <span className="material-symbols-outlined mt-ob-statement-icon" aria-hidden="true">
-                waving_hand
-              </span>
-            </div>
-
-            {user?.name && (
-              <p className="mt-ob-statement-eyebrow">
-                ¡Bienvenido a bordo, {user.name}!
-              </p>
-            )}
-
-            <h1 id="ob-step1-heading" className="mt-ob-statement-title">
-              Comencemos conociéndote mejor
-            </h1>
-
-            <p className="mt-ob-statement-subtitle">
-              Configuraremos tu perfil físico y de entrenamiento en unos segundos
-              para personalizar tu experiencia en Muscle Tracker.
-            </p>
-
-            <div className="mt-ob-statement-actions">
+      {/* Main Content */}
+      <main className="mt-ob-main">
+        <div className="mt-ob-container">
+          {errors.general && (
+            <div className="mt-ob-alert" role="alert">
+              <div className="mt-ob-alert-content">
+                <AlertCircleIcon size={18} className="shrink-0" />
+                <span>{errors.general}</span>
+              </div>
               <button
                 type="button"
-                className="mt-ob-btn-primary mt-ob-btn-lg"
-                onClick={onNextStep}
+                className="mt-ob-alert-close"
+                onClick={onDismissError}
+                aria-label="Cerrar alerta"
               >
-                <span>Comenzar ahora</span>
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  arrow_forward
-                </span>
+                ×
               </button>
             </div>
-          </section>
-        )}
+          )}
 
-        {/* STEP 2: Physical Data Form */}
-        {step === 2 && (
-          <section
-            key="step-2"
-            className="mt-ob-card mt-ob-card-narrow"
-            aria-labelledby="ob-step2-heading"
-          >
-            <div className="mt-ob-card-header">
-              <span className="mt-ob-section-pill">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  monitoring
-                </span>
-                Datos corporales
-              </span>
-              <h2 id="ob-step2-heading" className="mt-ob-card-title">
-                Tu perfil físico
-              </h2>
-              <p className="mt-ob-card-subtitle">
-                Estos datos nos permiten estimar tus métricas corporales y calibrar
-                tus cargas de entrenamiento.
+          {/* STEP 1 */}
+          {step === 1 && (
+            <section
+              key="step-1"
+              className="mt-ob-statement mt-ob-step-enter"
+              aria-labelledby="ob-step1-heading"
+            >
+              <p className="mt-ob-eyebrow">
+                {user?.name ? `Bienvenido, ${user.name}` : 'Bienvenido'}
               </p>
-            </div>
+              <h1 id="ob-step1-heading" className="mt-ob-statement-title">
+                Comencemos conociéndote mejor
+              </h1>
+              <p className="mt-ob-statement-sub">
+                Configuraremos tu perfil físico y de entrenamiento en unos
+                segundos para personalizar tu experiencia en Muscle Tracker.
+              </p>
+            </section>
+          )}
 
-            <form className="mt-ob-form" onSubmit={onPhysicalFormSubmit} noValidate>
-              {/* ¿Cuál es tu fecha de nacimiento? */}
-              <div className="mt-ob-field-group">
-                <label htmlFor="ob-birthdate" className="mt-ob-label">
-                  ¿Cuál es tu fecha de nacimiento?
-                </label>
-                <div
-                  className={`mt-ob-input-wrap ${
-                    errors.birthDate ? 'has-error' : ''
-                  }`}
-                >
-                  <span
-                    className="material-symbols-outlined mt-ob-input-icon"
-                    aria-hidden="true"
-                  >
-                    calendar_today
-                  </span>
-                  <input
-                    id="ob-birthdate"
-                    type="date"
-                    className="mt-ob-input"
-                    value={values.birthDate}
-                    onChange={(e) =>
-                      onPhysicalFieldChange('birthDate', e.target.value)
-                    }
-                    required
-                  />
-                </div>
-                {errors.birthDate && (
-                  <span className="mt-ob-error">{errors.birthDate}</span>
-                )}
-              </div>
+          {/* STEP 2 */}
+          {step === 2 && (
+            <form
+              id="ob-step2-form"
+              key="step-2"
+              className="mt-ob-step-enter"
+              onSubmit={onPhysicalFormSubmit}
+              noValidate
+            >
+              <h1 className="mt-ob-section-title">Tu perfil físico</h1>
+              <p className="mt-ob-section-sub">
+                Usamos estos datos para estimar tus métricas corporales y
+                calibrar tus cargas.
+              </p>
 
-              {/* Estatura & Peso */}
-              <div className="mt-ob-field-row">
-                <div className="mt-ob-field-group">
-                  <label htmlFor="ob-height" className="mt-ob-label">
-                    Estatura (cm)
-                  </label>
-                  <div
-                    className={`mt-ob-input-wrap ${
-                      errors.height ? 'has-error' : ''
-                    }`}
-                  >
-                    <span
-                      className="material-symbols-outlined mt-ob-input-icon"
-                      aria-hidden="true"
-                    >
-                      straighten
-                    </span>
-                    <input
-                      id="ob-height"
-                      type="number"
-                      step="1"
-                      min="40"
-                      max="280"
-                      className="mt-ob-input"
-                      placeholder="Ej. 175"
-                      value={values.height}
-                      onChange={(e) =>
-                        onPhysicalFieldChange('height', e.target.value)
-                      }
-                      required
-                    />
-                  </div>
-                  {errors.height && (
-                    <span className="mt-ob-error">{errors.height}</span>
-                  )}
-                </div>
+              {physicalFieldsBlock}
 
-                <div className="mt-ob-field-group">
-                  <label htmlFor="ob-weight" className="mt-ob-label">
-                    Peso (kg)
-                  </label>
-                  <div
-                    className={`mt-ob-input-wrap ${
-                      errors.weight ? 'has-error' : ''
-                    }`}
-                  >
-                    <span
-                      className="material-symbols-outlined mt-ob-input-icon"
-                      aria-hidden="true"
-                    >
-                      scale
-                    </span>
-                    <input
-                      id="ob-weight"
-                      type="number"
-                      step="0.1"
-                      min="1"
-                      max="999"
-                      className="mt-ob-input"
-                      placeholder="Ej. 75.5"
-                      value={values.weight}
-                      onChange={(e) =>
-                        onPhysicalFieldChange('weight', e.target.value)
-                      }
-                      required
-                    />
-                  </div>
-                  {errors.weight && (
-                    <span className="mt-ob-error">{errors.weight}</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Sexo */}
-              <div className="mt-ob-field-group">
-                <span className="mt-ob-label">Sexo</span>
-                <div
-                  className="mt-ob-sex-grid"
-                  role="radiogroup"
-                  aria-label="Selecciona tu sexo"
-                >
-                  {SEX_OPTIONS.map((option) => {
-                    const isSelected = values.sex === option.value;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        className={`mt-ob-sex-card ${
-                          isSelected ? 'selected' : ''
-                        }`}
-                        onClick={() =>
-                          onPhysicalFieldChange('sex', option.value)
-                        }
-                      >
-                        <span
-                          className="material-symbols-outlined mt-ob-sex-icon"
-                          aria-hidden="true"
-                        >
-                          {option.icon}
-                        </span>
-                        <span>{option.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {errors.sex && (
-                  <span className="mt-ob-error">{errors.sex}</span>
-                )}
-              </div>
-
-              <div className="mt-ob-nav-actions">
-                <button
-                  type="button"
-                  className="mt-ob-btn-secondary"
-                  onClick={onPrevStep}
-                >
-                  <span className="material-symbols-outlined" aria-hidden="true">
-                    arrow_back
-                  </span>
-                  <span>Anterior</span>
-                </button>
-
-                <button type="submit" className="mt-ob-btn-primary">
-                  <span>Continuar</span>
-                  <span className="material-symbols-outlined" aria-hidden="true">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
+              <p className="mt-ob-helper">
+                Toca Fecha de nacimiento, Estatura o Peso para abrir cada
+                selector.
+              </p>
             </form>
-          </section>
-        )}
+          )}
 
-        {/* STEP 3: Full-screen statement about daily activity */}
-        {step === 3 && (
-          <section
-            key="step-3"
-            className="mt-ob-statement-screen"
-            aria-labelledby="ob-step3-heading"
-          >
-            <div className="mt-ob-statement-icon-ring">
-              <span className="material-symbols-outlined mt-ob-statement-icon" aria-hidden="true">
-                bolt
-              </span>
-            </div>
-
-            <p className="mt-ob-statement-eyebrow">Hábitos de entrenamiento</p>
-
-            <h1 id="ob-step3-heading" className="mt-ob-statement-title">
-              Cuéntanos cuál es tu tipo de actividad diaria
-            </h1>
-
-            <p className="mt-ob-statement-subtitle">
-              Conocer las disciplinas que practicas o te interesan nos ayudará a
-              adaptar tus rutinas y el seguimiento de tu progreso.
-            </p>
-
-            <div className="mt-ob-statement-actions">
-              <button
-                type="button"
-                className="mt-ob-btn-secondary"
-                onClick={onPrevStep}
-              >
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  arrow_back
-                </span>
-                <span>Anterior</span>
-              </button>
-
-              <button
-                type="button"
-                className="mt-ob-btn-primary mt-ob-btn-lg"
-                onClick={onNextStep}
-              >
-                <span>Elegir actividades</span>
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  arrow_forward
-                </span>
-              </button>
-            </div>
-          </section>
-        )}
-
-        {/* STEP 4: Multi-option selector of exercises + Beginner option */}
-        {step === 4 && (
-          <section
-            key="step-4"
-            className="mt-ob-card mt-ob-card-wide"
-            aria-labelledby="ob-step4-heading"
-          >
-            <div className="mt-ob-card-header">
-              <span className="mt-ob-section-pill">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  fitness_center
-                </span>
-                Selección múltiple
-              </span>
-              <h2 id="ob-step4-heading" className="mt-ob-card-title">
-                Selecciona tus tipos de ejercicio
-              </h2>
-              <p className="mt-ob-card-subtitle">
-                Puedes elegir una o varias disciplinas que practiques actualmente, o
-                indicar debajo si estás por iniciar desde cero.
-              </p>
-            </div>
-
-            <div
-              className="mt-ob-activity-grid"
-              role="group"
-              aria-label="Opciones de tipos de ejercicio"
+          {/* STEP 3 */}
+          {step === 3 && (
+            <section
+              key="step-3"
+              className="mt-ob-statement mt-ob-step-enter"
+              aria-labelledby="ob-step3-heading"
             >
-              {ACTIVITY_OPTIONS.map((activity) => {
-                const isSelected =
-                  !values.isBeginner &&
-                  values.activityTypes.includes(activity.label);
-
-                return (
-                  <button
-                    key={activity.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    className={`mt-ob-activity-card ${
-                      isSelected ? 'selected' : ''
-                    }`}
-                    onClick={() => onToggleActivity(activity.label)}
-                  >
-                    <div className="mt-ob-activity-card-top">
-                      <div className="mt-ob-activity-icon-wrap">
-                        <span
-                          className="material-symbols-outlined mt-ob-activity-icon"
-                          aria-hidden="true"
-                        >
-                          {activity.icon}
-                        </span>
-                      </div>
-                      <span
-                        className={`mt-ob-check-indicator ${
-                          isSelected ? 'checked' : ''
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {isSelected && (
-                          <span className="material-symbols-outlined">
-                            check
-                          </span>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="mt-ob-activity-text">
-                      <h3 className="mt-ob-activity-title">{activity.label}</h3>
-                      <p className="mt-ob-activity-desc">
-                        {activity.description}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Divider & Beginner Option below */}
-            <div className="mt-ob-beginner-divider">
-              <span>o si estás dando el primer paso</span>
-            </div>
-
-            <button
-              type="button"
-              aria-pressed={values.isBeginner}
-              className={`mt-ob-beginner-btn ${
-                values.isBeginner ? 'selected' : ''
-              }`}
-              onClick={onSelectBeginner}
-            >
-              <div className="mt-ob-beginner-left">
-                <div className="mt-ob-beginner-icon-wrap">
-                  <span className="material-symbols-outlined" aria-hidden="true">
-                    rocket_launch
-                  </span>
-                </div>
-                <div className="mt-ob-beginner-copy">
-                  <span className="mt-ob-beginner-title">
-                    {BEGINNER_ACTIVITY_OPTION}
-                  </span>
-                  <span className="mt-ob-beginner-subtitle">
-                    Diseñaremos una progresión gradual adaptada para principiantes
-                  </span>
-                </div>
-              </div>
-
-              <span
-                className={`mt-ob-check-indicator ${
-                  values.isBeginner ? 'checked' : ''
-                }`}
-                aria-hidden="true"
-              >
-                {values.isBeginner && (
-                  <span className="material-symbols-outlined">check</span>
-                )}
-              </span>
-            </button>
-
-            {errors.activityTypes && (
-              <div className="mt-ob-error-banner" role="alert">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  info
-                </span>
-                <span>{errors.activityTypes}</span>
-              </div>
-            )}
-
-            <div className="mt-ob-nav-actions">
-              <button
-                type="button"
-                className="mt-ob-btn-secondary"
-                onClick={onPrevStep}
-              >
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  arrow_back
-                </span>
-                <span>Anterior</span>
-              </button>
-
-              <button
-                type="button"
-                className="mt-ob-btn-primary"
-                onClick={onNextStep}
-              >
-                <span>Continuar</span>
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  arrow_forward
-                </span>
-              </button>
-            </div>
-          </section>
-        )}
-
-        {/* STEP 5: Full-screen statement about frequency */}
-        {step === 5 && (
-          <section
-            key="step-5"
-            className="mt-ob-statement-screen"
-            aria-labelledby="ob-step5-heading"
-          >
-            <div className="mt-ob-statement-icon-ring">
-              <span className="material-symbols-outlined mt-ob-statement-icon" aria-hidden="true">
-                calendar_month
-              </span>
-            </div>
-
-            <p className="mt-ob-statement-eyebrow">Constancia semanal</p>
-
-            <h1 id="ob-step5-heading" className="mt-ob-statement-title">
-              ¿Qué tan seguido realizas o quieres realizar ejercicios?
-            </h1>
-
-            <p className="mt-ob-statement-subtitle">
-              Definir tu frecuencia semanal nos permite estructurar tu volumen de
-              entrenamiento y tus días de descanso.
-            </p>
-
-            <div className="mt-ob-statement-actions">
-              <button
-                type="button"
-                className="mt-ob-btn-secondary"
-                onClick={onPrevStep}
-              >
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  arrow_back
-                </span>
-                <span>Anterior</span>
-              </button>
-
-              <button
-                type="button"
-                className="mt-ob-btn-primary mt-ob-btn-lg"
-                onClick={onNextStep}
-              >
-                <span>Seleccionar frecuencia</span>
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  arrow_forward
-                </span>
-              </button>
-            </div>
-          </section>
-        )}
-
-        {/* STEP 6: Frequency selector & Final submit */}
-        {step === 6 && (
-          <section
-            key="step-6"
-            className="mt-ob-card mt-ob-card-medium"
-            aria-labelledby="ob-step6-heading"
-          >
-            <div className="mt-ob-card-header">
-              <span className="mt-ob-section-pill">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  schedule
-                </span>
-                Último paso
-              </span>
-              <h2 id="ob-step6-heading" className="mt-ob-card-title">
-                Frecuencia de entrenamiento
-              </h2>
-              <p className="mt-ob-card-subtitle">
-                Elige cuántos días por semana planeas dedicar a tus sesiones de
-                ejercicio.
+              <p className="mt-ob-eyebrow">Hábitos de entrenamiento</p>
+              <h1 id="ob-step3-heading" className="mt-ob-statement-title">
+                Cuéntanos cuál es tu tipo de actividad diaria
+              </h1>
+              <p className="mt-ob-statement-sub">
+                Conocer las disciplinas que practicas o te interesan nos ayuda a
+                adaptar tus rutinas y el seguimiento de tu progreso.
               </p>
-            </div>
+            </section>
+          )}
 
-            <form onSubmit={onFinalSubmit} noValidate>
-              <div
-                className="mt-ob-frequency-list"
-                role="radiogroup"
-                aria-label="Frecuencia semanal de ejercicio"
-              >
-                {FREQUENCY_OPTIONS.map((option) => {
-                  const isSelected = values.exerciseFrequency === option.label;
+          {/* STEP 4 */}
+          {step === 4 && (
+            <section
+              key="step-4"
+              className="mt-ob-step-enter"
+              aria-labelledby="ob-step4-heading"
+            >
+              <h1 id="ob-step4-heading" className="mt-ob-section-title">
+                Tipos de ejercicio
+              </h1>
+              <p className="mt-ob-section-sub">
+                Selecciona una o varias disciplinas que practiques actualmente.
+              </p>
 
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      className={`mt-ob-frequency-card ${
-                        isSelected ? 'selected' : ''
-                      }`}
-                      onClick={() => onSelectFrequency(option.label)}
-                    >
-                      <div className="mt-ob-frequency-icon-wrap">
-                        <span
-                          className="material-symbols-outlined mt-ob-frequency-icon"
-                          aria-hidden="true"
-                        >
-                          {option.icon}
-                        </span>
-                      </div>
+              {activitiesBlock}
+            </section>
+          )}
 
-                      <div className="mt-ob-frequency-content">
-                        <div className="mt-ob-frequency-title-row">
-                          <h3 className="mt-ob-frequency-title">
-                            {option.label}
-                          </h3>
-                          <span className="mt-ob-frequency-badge">
-                            {option.badge}
-                          </span>
-                        </div>
-                        <p className="mt-ob-frequency-subtitle">
-                          {option.subtitle}
-                        </p>
-                      </div>
+          {/* STEP 5 */}
+          {step === 5 && (
+            <section
+              key="step-5"
+              className="mt-ob-statement mt-ob-step-enter"
+              aria-labelledby="ob-step5-heading"
+            >
+              <p className="mt-ob-eyebrow">Constancia semanal</p>
+              <h1 id="ob-step5-heading" className="mt-ob-statement-title">
+                ¿Qué tan seguido realizas o quieres realizar ejercicios?
+              </h1>
+              <p className="mt-ob-statement-sub">
+                Definir tu frecuencia semanal nos permite estructurar tu volumen
+                de entrenamiento y tus días de descanso.
+              </p>
+            </section>
+          )}
 
-                      <span
-                        className={`mt-ob-radio-dot ${
-                          isSelected ? 'checked' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+          {/* STEP 6 */}
+          {step === 6 && (
+            <form
+              id="ob-step6-form"
+              key="step-6"
+              className="mt-ob-step-enter"
+              onSubmit={onFinalSubmit}
+              noValidate
+            >
+              <h1 className="mt-ob-section-title">Frecuencia semanal</h1>
+              <p className="mt-ob-section-sub">
+                Elige cuántos días por semana planeas dedicar a tus sesiones.
+              </p>
 
-              {errors.exerciseFrequency && (
-                <div className="mt-ob-error-banner" role="alert">
-                  <span className="material-symbols-outlined" aria-hidden="true">
-                    info
-                  </span>
-                  <span>{errors.exerciseFrequency}</span>
-                </div>
-              )}
-
-              <div className="mt-ob-nav-actions">
-                <button
-                  type="button"
-                  className="mt-ob-btn-secondary"
-                  onClick={onPrevStep}
-                  disabled={isSubmitting}
-                >
-                  <span className="material-symbols-outlined" aria-hidden="true">
-                    arrow_back
-                  </span>
-                  <span>Anterior</span>
-                </button>
-
-                <button
-                  type="submit"
-                  className="mt-ob-btn-primary"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="mt-ob-spinner" aria-hidden="true" />
-                      <span>Guardando perfil...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Finalizar y guardar perfil</span>
-                      <span
-                        className="material-symbols-outlined"
-                        aria-hidden="true"
-                      >
-                        check_circle
-                      </span>
-                    </>
-                  )}
-                </button>
-              </div>
+              {frequencyBlock}
             </form>
-          </section>
-        )}
+          )}
+        </div>
       </main>
 
-      {/* Step Dots Footer */}
-      <footer className="mt-ob-footer" aria-label="Indicador de pasos">
-        <div className="mt-ob-dots">
-          {([1, 2, 3, 4, 5, 6] as OnboardingStep[]).map((s) => (
-            <span
-              key={s}
-              className={`mt-ob-dot ${
-                s === step ? 'active' : s < step ? 'completed' : ''
-              }`}
-              aria-current={s === step ? 'step' : undefined}
-            />
-          ))}
+      {/* Fixed Bottom Pill CTA (unique key per step prevents submit carryover) */}
+      <footer
+        className={`mt-ob-footer ${isStatement ? 'is-statement' : 'is-grouped'}`}
+      >
+        <div className="mt-ob-footer-inner">
+          {step === 2 ? (
+            <button
+              key="cta-step-2"
+              type="submit"
+              form="ob-step2-form"
+              className="mt-ob-cta"
+            >
+              Continuar
+            </button>
+          ) : step === 6 ? (
+            <button
+              key="cta-step-6"
+              type="submit"
+              form="ob-step6-form"
+              className="mt-ob-cta"
+              disabled={isStep6Invalid || isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <span className="mt-ob-spinner" aria-hidden="true" />
+                  <span>Guardando perfil...</span>
+                </>
+              ) : (
+                'Finalizar y guardar perfil'
+              )}
+            </button>
+          ) : (
+            <button
+              key={`cta-step-${step}`}
+              type="button"
+              className="mt-ob-cta"
+              onClick={onNextStep}
+              disabled={isStep4Invalid}
+            >
+              Continuar
+            </button>
+          )}
         </div>
       </footer>
     </div>
@@ -762,4 +729,3 @@ export function OnboardingScreen({
 }
 
 export default OnboardingScreen;
-

@@ -169,6 +169,8 @@ export interface OnboardingScreenProps {
   values: OnboardingFormValues;
   errors: OnboardingFormErrors;
   isSubmitting: boolean;
+  isEditMode?: boolean;
+  isLoadingProfile?: boolean;
   onNextStep: () => void;
   onPrevStep: () => void;
   onGoToStep: (step: OnboardingStep) => void;
@@ -182,4 +184,6 @@ export interface OnboardingScreenProps {
   onSelectFrequency: (frequencyLabel: string) => void;
   onFinalSubmit: (e: FormEvent<HTMLFormElement>) => void;
   onDismissError: () => void;
+  onLogout?: () => void;
+  onCancelEdit?: () => void;
 }

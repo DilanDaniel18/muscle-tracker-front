@@ -15,18 +15,16 @@ export function DashboardContainer() {
 
     if (!currentUser || !token) {
       dashboardService.logout();
-      navigate('/', { replace: true });
+      navigate('/login', { replace: true });
       return;
     }
-
-    setUser(currentUser);
 
     void dashboardService.verifySession().then((verifiedUser) => {
       if (!isMounted) return;
       if (verifiedUser) {
         setUser(verifiedUser);
       } else {
-        navigate('/', { replace: true });
+        navigate('/login', { replace: true });
       }
     });
 
