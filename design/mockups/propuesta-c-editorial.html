@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Muscle Tracker · Propuesta C — Editorial apple.com</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Inter, Roboto, sans-serif;
+      --spring: cubic-bezier(0.32, 0.72, 0, 1);
+
+      --stage-bg: #E5E5EA;
+      --bg-hero: #FBFBFD;
+      --bg-soft: #F5F5F7;
+      --bg-group: #F2F2F7;
+      --card: #FFFFFF;
+      --label: #1D1D1F;
+      --label-2: #6E6E73;
+      --label-3: rgba(60, 60, 67, 0.38);
+      --separator: rgba(60, 60, 67, 0.18);
+
+      --blue: #007AFF;
+      --blue-web: #0071E3;
+      --green: #34C759;
+      --orange: #FF9500;
+      --pink: #FF2D55;
+      --indigo: #5856D6;
+      --cyan: #5AC8FA;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--stage-bg);
+      color: var(--label);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Top Proposal Switcher Bar */
+    .stage-bar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(251, 251, 253, 0.85);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 0.5px solid rgba(0, 0, 0, 0.1);
+    }
+
+    /* Segmented control */
+    .seg-control {
+      position: relative;
+      display: inline-grid;
+      background: rgba(118, 118, 128, 0.12);
+      padding: 2px;
+      border-radius: 9px;
+      user-select: none;
+    }
+    .seg-thumb {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      background: #FFFFFF;
+      border-radius: 7px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+      transition: transform 280ms var(--spring), width 280ms var(--spring);
+      pointer-events: none;
+    }
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+      color: var(--label);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 16px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn.active { font-weight: 600; }
+
+    /* Views */
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* ==================== LANDING STYLES ==================== */
+    .apple-nav {
+      position: sticky;
+      top: 56px;
+      z-index: 40;
+      height: 44px;
+      background: rgba(251, 251, 253, 0.78);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
+    }
+    .hero-title {
+      font-size: clamp(44px, 7.2vw, 80px);
+      line-height: 1.04;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1D1D1F;
+    }
+    .hero-sub {
+      font-size: clamp(19px, 2.5vw, 28px);
+      line-height: 1.28;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: #6E6E73;
+    }
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 46px;
+      padding: 0 26px;
+      border-radius: 999px;
+      background: var(--blue-web);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 500;
+      border: 0;
+      cursor: pointer;
+      transition: background-color 180ms ease, transform 160ms var(--spring);
+    }
+    .cta-primary:hover { background: #0077ED; }
+    .cta-primary:active { transform: scale(0.97); }
+    .cta-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--blue-web);
+      text-decoration: none;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+    .cta-link:hover { text-decoration: underline; }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 700ms var(--spring), transform 700ms var(--spring);
+    }
+    .reveal.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Static Product Phone (Hero) */
+    .hero-phone {
+      width: 320px;
+      height: 620px;
+      border-radius: 46px;
+      border: 9px solid #1C1C1E;
+      background: #F2F2F7;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto;
+      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.16), 0 4px 16px rgba(0, 0, 0, 0.06);
+      text-align: left;
+    }
+    .hero-island {
+      width: 96px;
+      height: 26px;
+      background: #000;
+      border-radius: 16px;
+      margin: 10px auto 0;
+    }
+
+    /* ==================== ONBOARDING PHONE STYLES ==================== */
+    .ob-stage {
+      min-height: calc(100vh - 56px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 40px;
+      gap: 14px;
+    }
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      border-radius: 55px;
+      border: 10px solid #1C1C1E;
+      background: var(--bg-group);
+      color: #000000;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.22);
+    }
+    .phone-frame.statement-bg {
+      background: #FFFFFF;
+    }
+    .status-bar {
+      height: 50px;
+      padding: 14px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 11px;
+      transform: translateX(-50%);
+      width: 118px;
+      height: 32px;
+      border-radius: 20px;
+      background: #000000;
+    }
+    .ob-topbar {
+      height: 44px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .ob-back {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 0;
+      background: transparent;
+      color: var(--blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: opacity 200ms ease;
+    }
+    .ob-back.hidden-back {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .ob-progress-track {
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(118, 118, 128, 0.16);
+      overflow: hidden;
+    }
+    .ob-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--blue);
+      transition: width 360ms var(--spring);
+    }
+
+    .ob-body {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      padding: 8px 20px 108px;
+      position: relative;
+    }
+    .ob-body::-webkit-scrollbar { display: none; }
+
+    /* Step slide transition */
+    .ob-step {
+      animation: stepInForward 320ms var(--spring) both;
+    }
+    .ob-step.back {
+      animation: stepInBack 320ms var(--spring) both;
+    }
+    @keyframes stepInForward {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes stepInBack {
+      from { opacity: 0; transform: translateX(-24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Grouped List */
+    .ios-group {
+      background: #FFFFFF;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .ios-group-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 48px;
+      padding: 11px 16px;
+      position: relative;
+      width: 100%;
+      background: transparent;
+      border: 0;
+      text-align: left;
+      color: #000000;
+      font-size: 16px;
+    }
+    button.ios-group-row { cursor: pointer; }
+    button.ios-group-row:active { background: rgba(0, 0, 0, 0.04); }
+    .ios-group-row + .ios-group-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 0;
+      height: 0.5px;
+      background: var(--separator);
+    }
+
+    /* Scroll-Snap Wheel Picker */
+    .wheel-drawer {
+      background: #F9F9FB;
+      border-top: 0.5px solid var(--separator);
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 300ms var(--spring);
+    }
+    .wheel-drawer.open { max-height: 180px; }
+    .wheel-wrap {
+      position: relative;
+      height: 164px;
+      overflow: hidden;
+    }
+    .wheel-highlight {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 50%;
+      height: 34px;
+      transform: translateY(-50%);
+      border-radius: 9px;
+      background: rgba(118, 118, 128, 0.14);
+      pointer-events: none;
+    }
+    .wheel-fade-top, .wheel-fade-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 52px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .wheel-fade-top { top: 0; background: linear-gradient(to bottom, #F9F9FB, rgba(249,249,251,0)); }
+    .wheel-fade-bottom { bottom: 0; background: linear-gradient(to top, #F9F9FB, rgba(249,249,251,0)); }
+    .wheel-scroll {
+      height: 100%;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      padding: 65px 0;
+    }
+    .wheel-scroll::-webkit-scrollbar { display: none; }
+    .wheel-item {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      scroll-snap-align: center;
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(60, 60, 67, 0.45);
+      cursor: pointer;
+      transition: color 140ms ease, font-weight 140ms ease, transform 140ms ease;
+    }
+    .wheel-item.active {
+      color: #000000;
+      font-weight: 600;
+      transform: scale(1.06);
+    }
+
+    /* Fixed Bottom CTA */
+    .ob-footer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 20px 30px;
+      background: linear-gradient(to top, rgba(255,255,255,0.96) 65%, rgba(255,255,255,0));
+      z-index: 20;
+    }
+    .ob-footer.group-fade {
+      background: linear-gradient(to top, rgba(242,242,247,0.96) 65%, rgba(242,242,247,0));
+    }
+    .ob-cta {
+      width: 100%;
+      height: 50px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--blue);
+      color: #FFFFFF;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 200ms ease, transform 160ms var(--spring);
+    }
+    .ob-cta:active:not(:disabled) { transform: scale(0.97); }
+    .ob-cta:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .home-indicator {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 134px;
+      height: 5px;
+      border-radius: 3px;
+      background: #000000;
+      opacity: 0.85;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    /* Animated success check */
+    .success-ring {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: rgba(52, 199, 89, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: popIn 420ms var(--spring) both;
+    }
+    .success-check {
+      stroke-dasharray: 42;
+      stroke-dashoffset: 42;
+      animation: drawCheck 520ms 180ms var(--spring) forwards;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.6); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Date input clean iOS look */
+    .ios-date {
+      border: 0;
+      background: rgba(118, 118, 128, 0.1);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      color: #000000;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+    .ios-date:focus { box-shadow: 0 0 0 2px var(--blue); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Switcher Bar -->
+  <header class="stage-bar">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg" style="background: #1D1D1F; color: #FFFFFF;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg>
+        </span>
+        <div class="min-w-0">
+          <div class="text-[14px] font-semibold leading-tight truncate">Propuesta C · Editorial apple.com</div>
+          <div class="text-[11px] leading-tight truncate hidden sm:block" style="color: var(--label-2);">Landing de escritorio · Onboarding de 6 pasos</div>
+        </div>
+      </div>
+
+      <div class="seg-control" id="viewSeg" style="grid-template-columns: repeat(2, 1fr);" role="tablist" aria-label="Vistas">
+        <div class="seg-thumb" id="viewSegThumb"></div>
+        <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-view="landing">Landing</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-view="onboarding">Onboarding</button>
+      </div>
+
+      <div class="hidden sm:block text-[12px]" style="color: var(--label-2);">Una idea por pantalla</div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: LANDING ==================== -->
+  <div id="view-landing" class="view-panel active">
+    <!-- Global Apple-style Translucent Nav -->
+    <nav class="apple-nav" aria-label="Navegación de la landing">
+      <div class="max-w-[1024px] mx-auto h-full px-5 flex items-center justify-between">
+        <span class="text-[14px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">Muscle Tracker</span>
+        <div class="hidden sm:flex items-center gap-7 text-[12px] text-[#6E6E73]">
+          <a href="#funciones" class="hover:text-[#1D1D1F] transition-colors no-underline text-inherit">Funciones</a>
+          <a href="#mapa" class="hover:text-[#1D1D1F] transition-colors no-underline text-inherit">Progreso</a>
+          <a href="#funciones" class="hover:text-[#1D1D1F] transition-colors no-underline text-inherit">Rutinas</a>
+        </div>
+        <button type="button" class="text-[12px] font-medium border-0 bg-transparent cursor-pointer p-0" style="color: var(--blue-web);" data-go-onboarding>Iniciar sesión</button>
+      </div>
+    </nav>
+
+    <!-- Hero Section (#FBFBFD) -->
+    <section style="background: var(--bg-hero);" class="pt-16 sm:pt-24 pb-20 px-5 text-center overflow-hidden">
+      <div class="max-w-[980px] mx-auto">
+        <div class="text-[17px] font-semibold mb-3" style="color: #F56300;">Nuevo</div>
+        <h1 class="hero-title m-0">Cada repetición,<br/>cuenta.</h1>
+        <p class="hero-sub mt-5 mb-8 max-w-[640px] mx-auto">Registra, entiende y mejora tu entrenamiento.</p>
+
+        <div class="flex flex-wrap items-center justify-center gap-5 mb-14">
+          <button type="button" class="cta-primary" data-go-onboarding>Comenzar gratis</button>
+          <a href="#mapa" class="cta-link">Ver cómo funciona <span aria-hidden="true">›</span></a>
+        </div>
+
+        <!-- Product Mockup (Static simplified Preview of Proposal A 'Hoy') -->
+        <div class="hero-phone" aria-label="Vista previa de la aplicación">
+          <div class="hero-island"></div>
+          <div class="px-4 pt-3 pb-2">
+            <div class="flex items-end justify-between mb-3">
+              <div>
+                <div class="text-[10.5px] font-medium" style="color: rgba(60,60,67,0.6);">Sáb, 19 dic</div>
+                <div class="text-[26px] font-bold leading-tight tracking-[-0.02em] text-black">Hoy</div>
+              </div>
+              <div class="w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-semibold text-white" style="background: linear-gradient(145deg, #007AFF, #5856D6);">D</div>
+            </div>
+
+            <!-- Rings Card -->
+            <div class="bg-white rounded-[18px] p-3.5 mb-3.5 flex items-center gap-3.5" style="box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+              <svg width="88" height="88" viewBox="0 0 128 128" class="shrink-0" aria-hidden="true">
+                <circle cx="64" cy="64" r="52" fill="none" stroke="#FF9500" stroke-opacity="0.2" stroke-width="11"/>
+                <circle cx="64" cy="64" r="40" fill="none" stroke="#34C759" stroke-opacity="0.2" stroke-width="11"/>
+                <circle cx="64" cy="64" r="28" fill="none" stroke="#007AFF" stroke-opacity="0.2" stroke-width="11"/>
+                <g transform="rotate(-90 64 64)">
+                  <circle cx="64" cy="64" r="52" fill="none" stroke="#FF9500" stroke-width="11" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="55"/>
+                  <circle cx="64" cy="64" r="40" fill="none" stroke="#34C759" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="63"/>
+                  <circle cx="64" cy="64" r="28" fill="none" stroke="#007AFF" stroke-width="11" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="63"/>
+                </g>
+              </svg>
+              <div class="space-y-1.5 text-[11.5px]">
+                <div><span class="inline-block w-1.5 h-1.5 rounded-full mr-1" style="background:#FF9500;"></span><span class="text-[#6E6E73]">Volumen</span><div class="font-semibold text-black tabular">12 480 kg</div></div>
+                <div><span class="inline-block w-1.5 h-1.5 rounded-full mr-1" style="background:#34C759;"></span><span class="text-[#6E6E73]">Sesiones</span><div class="font-semibold text-black tabular">3 / 4</div></div>
+                <div><span class="inline-block w-1.5 h-1.5 rounded-full mr-1" style="background:#007AFF;"></span><span class="text-[#6E6E73]">Racha</span><div class="font-semibold text-black tabular">9 días</div></div>
+              </div>
+            </div>
+
+            <!-- Next Workout -->
+            <div class="text-[14px] font-semibold text-black mb-1.5 px-0.5">Siguiente entrenamiento</div>
+            <div class="bg-white rounded-[18px] p-3.5 mb-3.5" style="box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+              <div class="text-[10px] font-semibold uppercase tracking-wide" style="color: #007AFF;">PPL · Día 1</div>
+              <div class="text-[16px] font-bold text-black">Empuje</div>
+              <div class="text-[12px] text-[#6E6E73] mb-2.5">Pecho · Hombro · Tríceps · ~55 min</div>
+              <div class="h-9 rounded-full flex items-center justify-center text-[13px] font-semibold text-white" style="background:#007AFF;">Empezar</div>
+            </div>
+
+            <!-- Recent List -->
+            <div class="text-[14px] font-semibold text-black mb-1.5 px-0.5">Recientes</div>
+            <div class="bg-white rounded-[14px] overflow-hidden text-[12px]" style="box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+              <div class="px-3 py-2.5 flex justify-between items-center border-b border-black/10">
+                <div><div class="font-semibold text-black">Tirón</div><div class="text-[10.5px] text-[#6E6E73]">Jue 17 dic · 52 min</div></div>
+                <span class="tabular font-medium text-[#6E6E73]">9 840 kg</span>
+              </div>
+              <div class="px-3 py-2.5 flex justify-between items-center border-b border-black/10">
+                <div><div class="font-semibold text-black">Pierna</div><div class="text-[10.5px] text-[#6E6E73]">Mar 15 dic · 61 min</div></div>
+                <span class="tabular font-medium text-[#6E6E73]">14 200 kg</span>
+              </div>
+              <div class="px-3 py-2.5 flex justify-between items-center">
+                <div><div class="font-semibold text-black">Empuje</div><div class="text-[10.5px] text-[#6E6E73]">Dom 13 dic · 48 min</div></div>
+                <span class="tabular font-medium text-[#6E6E73]">8 900 kg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fake tab bar -->
+          <div class="absolute bottom-0 left-0 right-0 h-14 flex items-center justify-around px-2" style="background: rgba(249,249,249,0.85); backdrop-filter: blur(16px); border-top: 0.5px solid rgba(0,0,0,0.12);">
+            <span class="text-[10px] font-semibold" style="color:#007AFF;">Hoy</span>
+            <span class="text-[10px] text-[#6E6E73]">Entrenar</span>
+            <span class="text-[10px] text-[#6E6E73]">Progreso</span>
+            <span class="text-[10px] text-[#6E6E73]">Ejercicios</span>
+            <span class="text-[10px] text-[#6E6E73]">Perfil</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pure Black Muscle Map Showcase Section -->
+    <section id="mapa" class="bg-black text-white py-24 sm:py-32 px-5">
+      <div class="max-w-[1000px] mx-auto text-center">
+        <div class="reveal">
+          <div class="text-[15px] font-semibold uppercase tracking-widest mb-3" style="color: #30D158;">Progreso visual</div>
+          <h2 class="text-[40px] sm:text-[56px] font-bold leading-[1.06] tracking-[-0.02em] m-0">Tu cuerpo, en un mapa.</h2>
+          <p class="text-[19px] sm:text-[22px] max-w-[600px] mx-auto mt-5 mb-14" style="color: #A1A1A6;">
+            Cada serie semanal ilumina los grupos musculares trabajados para detectar desbalances de un solo vistazo.
+          </p>
+        </div>
+
+        <div class="reveal flex flex-wrap items-center justify-center gap-12 sm:gap-20" id="editorialMuscleMap">
+          <!-- Injected by JS -->
+        </div>
+
+        <div class="reveal flex flex-wrap items-center justify-center gap-6 mt-12 text-[14px]" style="color: #A1A1A6;">
+          <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background: #3A3A3C;"></span>Poco (0–4 series)</span>
+          <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background: #64D2FF;"></span>Medio (5–9)</span>
+          <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background: #30D158;"></span>Óptimo (10–20)</span>
+          <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background: #FF9F0A;"></span>Alto (&gt;20)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Column Feature Cards (#F5F5F7) -->
+    <section id="funciones" style="background: var(--bg-soft);" class="py-24 px-5">
+      <div class="max-w-[1200px] mx-auto">
+        <div class="reveal text-center mb-14">
+          <h2 class="text-[36px] sm:text-[48px] font-bold leading-[1.08] tracking-[-0.02em] text-[#1D1D1F] m-0">Diseñado para no estorbar.</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <article class="reveal bg-white rounded-[28px] p-9 flex flex-col gap-5" style="box-shadow: 0 2px 10px rgba(0,0,0,0.03);">
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center" style="background: rgba(0,122,255,0.1); color: #007AFF;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/></svg>
+            </div>
+            <h3 class="text-[28px] font-bold leading-[1.15] tracking-[-0.015em] text-[#1D1D1F] m-0">Rutinas que se adaptan</h3>
+            <p class="text-[17px] leading-[1.45] text-[#6E6E73] m-0">Desde tu onboarding generamos un plan según tu experiencia, actividades y días disponibles.</p>
+          </article>
+
+          <article class="reveal bg-white rounded-[28px] p-9 flex flex-col gap-5" style="box-shadow: 0 2px 10px rgba(0,0,0,0.03);">
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center" style="background: rgba(52,199,89,0.12); color: #34C759;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <h3 class="text-[28px] font-bold leading-[1.15] tracking-[-0.015em] text-[#1D1D1F] m-0">Registro en segundos</h3>
+            <p class="text-[17px] leading-[1.45] text-[#6E6E73] m-0">Ve lo que levantaste la última vez, marca la serie y deja que el temporizador de descanso corra solo.</p>
+          </article>
+
+          <article class="reveal bg-white rounded-[28px] p-9 flex flex-col gap-5" style="box-shadow: 0 2px 10px rgba(0,0,0,0.03);">
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center" style="background: rgba(255,149,0,0.12); color: #FF9500;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 15v4M12 10v9M17 6v13"/></svg>
+            </div>
+            <h3 class="text-[28px] font-bold leading-[1.15] tracking-[-0.015em] text-[#1D1D1F] m-0">Progreso que se ve</h3>
+            <p class="text-[17px] leading-[1.45] text-[#6E6E73] m-0">Récords personales, volumen por periodo y un mapa muscular claro para saber qué toca reforzar.</p>
+          </article>
+        </div>
+
+        <div class="text-center mt-14">
+          <button type="button" class="cta-primary" data-go-onboarding>Probar el onboarding interactivo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer style="background: var(--bg-soft);" class="px-5 pb-14">
+      <div class="max-w-[1024px] mx-auto pt-6 border-t border-black/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#6E6E73]">
+        <span>Muscle Tracker · Maqueta Editorial (Propuesta C)</span>
+        <span>Inspirada en las guías de diseño de Apple HIG</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== VIEW 2: ONBOARDING (6 STEPS) ==================== -->
+  <div id="view-onboarding" class="view-panel">
+    <div class="ob-stage">
+      <div class="text-[12px] font-semibold uppercase tracking-wider" style="color: var(--label-2);">Onboarding interactivo · 6 pasos</div>
+
+      <section class="phone-frame statement-bg" id="obPhone" aria-label="Flujo de Onboarding">
+        <!-- Status Bar -->
+        <div class="status-bar">
+          <span class="text-[15px] font-semibold tabular">9:41</span>
+          <div class="dynamic-island" aria-hidden="true"></div>
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7a5.5 5.5 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg width="24" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.6" y="0.6" width="21" height="10.8" rx="3" stroke="currentColor" stroke-opacity="0.4"/><rect x="2.3" y="2.3" width="16.5" height="7.4" rx="1.6" fill="currentColor"/><path d="M23 4v4a1.8 1.8 0 0 0 0-4z" fill="currentColor" fill-opacity="0.45"/></svg>
+          </div>
+        </div>
+
+        <!-- Back chevron + 4px progress bar -->
+        <div class="ob-topbar" id="obTopbar">
+          <button type="button" class="ob-back hidden-back" id="obBackBtn" aria-label="Paso anterior">
+            <svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"/></svg>
+          </button>
+          <div class="ob-progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" id="obProgressTrack">
+            <div class="ob-progress-fill" id="obProgressFill" style="width: 16.6%;"></div>
+          </div>
+          <span class="text-[12px] font-medium tabular w-9 text-right" style="color: var(--label-2);" id="obStepLabel">1/6</span>
+        </div>
+
+        <!-- Step Content -->
+        <div class="ob-body" id="obBody"></div>
+
+        <!-- Fixed Bottom CTA -->
+        <div class="ob-footer" id="obFooter">
+          <button type="button" class="ob-cta" id="obNextBtn">Continuar</button>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Legend below both views -->
+  <section class="max-w-[1200px] mx-auto px-5 py-10">
+    <div class="rounded-[24px] p-6 grid grid-cols-1 md:grid-cols-2 gap-6" style="background: rgba(255,255,255,0.75); border: 0.5px solid rgba(0,0,0,0.08);">
+      <div>
+        <h3 class="text-[13px] font-semibold uppercase tracking-wider mb-3" style="color: var(--label-2);">Paleta · Propuesta C (Editorial)</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-[12px]">
+          <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg border border-black/10 shrink-0" style="background: #FBFBFD;"></span><div><div class="font-semibold">Hero</div><div class="tabular" style="color: var(--label-2);">#FBFBFD</div></div></div>
+          <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg border border-black/10 shrink-0" style="background: #F5F5F7;"></span><div><div class="font-semibold">Sección</div><div class="tabular" style="color: var(--label-2);">#F5F5F7</div></div></div>
+          <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg shrink-0" style="background: #000000;"></span><div><div class="font-semibold">Contraste</div><div class="tabular" style="color: var(--label-2);">#000000</div></div></div>
+          <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg shrink-0" style="background: #1D1D1F;"></span><div><div class="font-semibold">Texto</div><div class="tabular" style="color: var(--label-2);">#1D1D1F</div></div></div>
+          <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg shrink-0" style="background: #6E6E73;"></span><div><div class="font-semibold">Secundario</div><div class="tabular" style="color: var(--label-2);">#6E6E73</div></div></div>
+          <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-lg shrink-0" style="background: #0071E3;"></span><div><div class="font-semibold">CTA Web</div><div class="tabular" style="color: var(--label-2);">#0071E3</div></div></div>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-[13px] font-semibold uppercase tracking-wider mb-3" style="color: var(--label-2);">Escala tipográfica · Editorial</h3>
+        <div class="space-y-1.5 text-[13px]">
+          <div class="flex items-baseline justify-between"><span class="font-bold text-[24px] tracking-[-0.02em]">Hero Display</span><span class="tabular" style="color: var(--label-2);">56–80px · Bold</span></div>
+          <div class="flex items-baseline justify-between"><span class="font-bold text-[19px]">Frase Onboarding</span><span class="tabular" style="color: var(--label-2);">34px · Bold · Izq</span></div>
+          <div class="flex items-baseline justify-between"><span class="font-bold text-[16px]">Tarjeta Editorial</span><span class="tabular" style="color: var(--label-2);">28px · Bold</span></div>
+          <div class="flex items-baseline justify-between"><span class="text-[15px]">Cuerpo / Lista</span><span class="tabular" style="color: var(--label-2);">16–17px · Regular</span></div>
+          <div class="flex items-baseline justify-between"><span class="text-[12px]" style="color: var(--label-2);">Nav / Pie</span><span class="tabular" style="color: var(--label-2);">12px · Regular</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      // ---------- Segmented Helper ----------
+      function positionThumb(container, thumb, activeBtn) {
+        if (!container || !thumb || !activeBtn) return;
+        const btns = Array.from(container.querySelectorAll('.seg-btn'));
+        const idx = btns.indexOf(activeBtn);
+        const w = (container.clientWidth - 4) / btns.length;
+        thumb.style.width = `${w}px`;
+        thumb.style.transform = `translateX(${idx * w}px)`;
+      }
+
+      // ---------- View Switcher ----------
+      const viewSeg = document.getElementById('viewSeg');
+      const viewSegThumb = document.getElementById('viewSegThumb');
+
+      function setView(view) {
+        viewSeg.querySelectorAll('.seg-btn').forEach(btn => {
+          const active = btn.dataset.view === view;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+          if (active) positionThumb(viewSeg, viewSegThumb, btn);
+        });
+        document.getElementById('view-landing').classList.toggle('active', view === 'landing');
+        document.getElementById('view-onboarding').classList.toggle('active', view === 'onboarding');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (view === 'onboarding') renderStep();
+      }
+
+      viewSeg.querySelectorAll('.seg-btn').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
+      document.querySelectorAll('[data-go-onboarding]').forEach(el => el.addEventListener('click', () => setView('onboarding')));
+
+      // ---------- Landing Muscle Map (Dark section) ----------
+      const MUSCLE_COLORS = {
+        pecho: '#30D158', hombros: '#30D158', triceps: '#64D2FF', biceps: '#64D2FF',
+        dorsales: '#30D158', trapecio: '#64D2FF', abdomen: '#3A3A3C', cuadriceps: '#30D158',
+        isquios: '#30D158', gluteos: '#30D158', gemelos: '#3A3A3C', lumbares: '#3A3A3C',
+        antebrazos: '#3A3A3C', oblicuos: '#3A3A3C'
+      };
+      document.getElementById('editorialMuscleMap').innerHTML = `
+        <div class="flex flex-col items-center gap-3">
+          <svg width="168" viewBox="0 0 120 260" aria-label="Mapa frontal">
+            <ellipse cx="60" cy="21" rx="12" ry="15" fill="#48484A"/>
+            <rect x="54" y="34" width="12" height="10" rx="4" fill="#48484A"/>
+            <ellipse cx="14" cy="138" rx="6" ry="9" fill="#48484A"/>
+            <ellipse cx="106" cy="138" rx="6" ry="9" fill="#48484A"/>
+            <ellipse cx="44" cy="248" rx="9" ry="5" fill="#48484A"/>
+            <ellipse cx="76" cy="248" rx="9" ry="5" fill="#48484A"/>
+            <ellipse cx="31" cy="56" rx="12" ry="10" fill="${MUSCLE_COLORS.hombros}"/>
+            <ellipse cx="89" cy="56" rx="12" ry="10" fill="${MUSCLE_COLORS.hombros}"/>
+            <path d="M39 48 C46 44, 57 46, 58.5 52 L58.5 74 C49 77, 40 73, 38 64 Z" fill="${MUSCLE_COLORS.pecho}"/>
+            <path d="M81 48 C74 44, 63 46, 61.5 52 L61.5 74 C71 77, 80 73, 82 64 Z" fill="${MUSCLE_COLORS.pecho}"/>
+            <rect x="18" y="66" width="12" height="29" rx="6" transform="rotate(9 24 80)" fill="${MUSCLE_COLORS.biceps}"/>
+            <rect x="90" y="66" width="12" height="29" rx="6" transform="rotate(-9 96 80)" fill="${MUSCLE_COLORS.biceps}"/>
+            <rect x="12" y="96" width="10" height="34" rx="5" transform="rotate(7 17 113)" fill="${MUSCLE_COLORS.antebrazos}"/>
+            <rect x="98" y="96" width="10" height="34" rx="5" transform="rotate(-7 103 113)" fill="${MUSCLE_COLORS.antebrazos}"/>
+            <path d="M39 76 L46 79 L46 116 L40 120 C36 106, 36 90, 39 76 Z" fill="${MUSCLE_COLORS.oblicuos}"/>
+            <path d="M81 76 L74 79 L74 116 L80 120 C84 106, 84 90, 81 76 Z" fill="${MUSCLE_COLORS.oblicuos}"/>
+            <rect x="48" y="79" width="24" height="44" rx="7" fill="${MUSCLE_COLORS.abdomen}"/>
+            <rect x="36" y="128" width="20" height="58" rx="9" fill="${MUSCLE_COLORS.cuadriceps}"/>
+            <rect x="64" y="128" width="20" height="58" rx="9" fill="${MUSCLE_COLORS.cuadriceps}"/>
+            <ellipse cx="46" cy="192" rx="7" ry="5" fill="#48484A"/>
+            <ellipse cx="74" cy="192" rx="7" ry="5" fill="#48484A"/>
+            <rect x="39" y="198" width="13" height="44" rx="6.5" fill="${MUSCLE_COLORS.gemelos}"/>
+            <rect x="68" y="198" width="13" height="44" rx="6.5" fill="${MUSCLE_COLORS.gemelos}"/>
+          </svg>
+          <span class="text-[13px] font-medium" style="color:#A1A1A6;">Vista frontal</span>
+        </div>
+        <div class="flex flex-col items-center gap-3">
+          <svg width="168" viewBox="0 0 120 260" aria-label="Mapa trasero">
+            <ellipse cx="60" cy="21" rx="12" ry="15" fill="#48484A"/>
+            <rect x="54" y="34" width="12" height="10" rx="4" fill="#48484A"/>
+            <ellipse cx="14" cy="138" rx="6" ry="9" fill="#48484A"/>
+            <ellipse cx="106" cy="138" rx="6" ry="9" fill="#48484A"/>
+            <ellipse cx="44" cy="248" rx="9" ry="5" fill="#48484A"/>
+            <ellipse cx="76" cy="248" rx="9" ry="5" fill="#48484A"/>
+            <path d="M43 44 L60 39 L77 44 L70 62 L50 62 Z" fill="${MUSCLE_COLORS.trapecio}"/>
+            <ellipse cx="31" cy="56" rx="12" ry="10" fill="${MUSCLE_COLORS.hombros}"/>
+            <ellipse cx="89" cy="56" rx="12" ry="10" fill="${MUSCLE_COLORS.hombros}"/>
+            <path d="M35 62 L58 65 L58 102 L42 104 C36 90, 34 75, 35 62 Z" fill="${MUSCLE_COLORS.dorsales}"/>
+            <path d="M85 62 L62 65 L62 102 L78 104 C84 90, 86 75, 85 62 Z" fill="${MUSCLE_COLORS.dorsales}"/>
+            <rect x="18" y="66" width="12" height="29" rx="6" transform="rotate(9 24 80)" fill="${MUSCLE_COLORS.triceps}"/>
+            <rect x="90" y="66" width="12" height="29" rx="6" transform="rotate(-9 96 80)" fill="${MUSCLE_COLORS.triceps}"/>
+            <rect x="12" y="96" width="10" height="34" rx="5" transform="rotate(7 17 113)" fill="${MUSCLE_COLORS.antebrazos}"/>
+            <rect x="98" y="96" width="10" height="34" rx="5" transform="rotate(-7 103 113)" fill="${MUSCLE_COLORS.antebrazos}"/>
+            <rect x="46" y="103" width="28" height="21" rx="7" fill="${MUSCLE_COLORS.lumbares}"/>
+            <ellipse cx="48" cy="136" rx="13" ry="13" fill="${MUSCLE_COLORS.gluteos}"/>
+            <ellipse cx="72" cy="136" rx="13" ry="13" fill="${MUSCLE_COLORS.gluteos}"/>
+            <rect x="37" y="149" width="18" height="40" rx="8" fill="${MUSCLE_COLORS.isquios}"/>
+            <rect x="65" y="149" width="18" height="40" rx="8" fill="${MUSCLE_COLORS.isquios}"/>
+            <ellipse cx="46" cy="216" rx="8" ry="22" fill="${MUSCLE_COLORS.gemelos}"/>
+            <ellipse cx="74" cy="216" rx="8" ry="22" fill="${MUSCLE_COLORS.gemelos}"/>
+          </svg>
+          <span class="text-[13px] font-medium" style="color:#A1A1A6;">Vista trasera</span>
+        </div>
+      `;
+
+      // ---------- IntersectionObserver for scroll reveal ----------
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.14 });
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+      // ---------- Onboarding Data (from OnboardingTypes.ts) ----------
+      const ACTIVITY_OPTIONS = [
+        'Levantamiento de pesas',
+        'Running',
+        'Deportes de contacto',
+        'Natación',
+        'Calistenia',
+        'CrossFit / Funcional',
+        'Ciclismo',
+        'Yoga / Pilates',
+        'Deportes de equipo'
+      ];
+      const BEGINNER_OPTION = 'No realizo ejercicios y quiero comenzar';
+      const FREQUENCY_OPTIONS = [
+        { label: 'Una vez a la semana', badge: '1 día' },
+        { label: 'De dos a tres veces por semana', badge: '2–3 días' },
+        { label: 'De 4 a 5 veces por semana', badge: '4–5 días' },
+        { label: 'De 6 a 7 veces por semana', badge: '6–7 días' }
+      ];
+
+      const state = {
+        step: 1, // 1..6, 7 = success
+        dir: 'fwd',
+        birthDate: '1999-06-15',
+        height: 175,
+        weight: 74,
+        sex: 'M',
+        openWheel: null, // 'height' | 'weight' | null
+        activities: ['Levantamiento de pesas'],
+        isBeginner: false,
+        frequency: 'De 4 a 5 veces por semana'
+      };
+
+      const obPhone = document.getElementById('obPhone');
+      const obBody = document.getElementById('obBody');
+      const obBackBtn = document.getElementById('obBackBtn');
+      const obNextBtn = document.getElementById('obNextBtn');
+      const obFooter = document.getElementById('obFooter');
+      const obTopbar = document.getElementById('obTopbar');
+      const obProgressFill = document.getElementById('obProgressFill');
+      const obProgressTrack = document.getElementById('obProgressTrack');
+      const obStepLabel = document.getElementById('obStepLabel');
+
+      function updateCtaState() {
+        if (state.step === 4) {
+          obNextBtn.disabled = !state.isBeginner && state.activities.length === 0;
+        } else if (state.step === 6) {
+          obNextBtn.disabled = !state.frequency;
+        } else {
+          obNextBtn.disabled = false;
+        }
+      }
+
+      function setupWheel(elId, min, max, current, unit, onChange) {
+        const scrollEl = document.getElementById(elId);
+        if (!scrollEl) return;
+        const items = [];
+        for (let v = min; v <= max; v++) {
+          items.push(`<div class="wheel-item ${v === current ? 'active' : ''}" data-val="${v}">${v} ${unit}</div>`);
+        }
+        scrollEl.innerHTML = items.join('');
+        const itemH = 34;
+        scrollEl.scrollTop = (current - min) * itemH;
+
+        let scrollTimer;
+        scrollEl.addEventListener('scroll', () => {
+          const idx = Math.max(0, Math.min(max - min, Math.round(scrollEl.scrollTop / itemH)));
+          const val = min + idx;
+          scrollEl.querySelectorAll('.wheel-item').forEach((node, i) => node.classList.toggle('active', i === idx));
+          clearTimeout(scrollTimer);
+          scrollTimer = setTimeout(() => onChange(val), 40);
+        });
+        scrollEl.querySelectorAll('.wheel-item').forEach((node, i) => {
+          node.addEventListener('click', () => {
+            scrollEl.scrollTo({ top: i * itemH, behavior: 'smooth' });
+            onChange(min + i);
+          });
+        });
+      }
+
+      function renderStep() {
+        const isStatement = state.step === 1 || state.step === 3 || state.step === 5 || state.step === 7;
+        obPhone.classList.toggle('statement-bg', isStatement);
+        obFooter.classList.toggle('group-fade', !isStatement);
+
+        if (state.step === 7) {
+          obTopbar.style.visibility = 'hidden';
+          obFooter.style.display = 'none';
+          const summaryTags = state.isBeginner
+            ? ['Principiante']
+            : state.activities.slice(0, 3);
+          obBody.innerHTML = `
+            <div class="ob-step flex flex-col items-center justify-center text-center h-full px-3 pt-16">
+              <div class="success-ring mb-6">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#34C759" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path class="success-check" d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+              <h1 class="text-[32px] font-bold tracking-[-0.02em] leading-tight m-0 text-black">Todo listo, Dilan</h1>
+              <p class="text-[17px] leading-[1.45] mt-3 mb-7" style="color:#6E6E73;">
+                Tu perfil está configurado. Preparamos tu plan inicial de entrenamiento.
+              </p>
+              <div class="w-full rounded-2xl p-4 mb-8 text-left space-y-2.5" style="background:#F2F2F7;">
+                <div class="flex justify-between text-[14px]"><span style="color:#6E6E73;">Medidas</span><span class="font-semibold tabular">${state.height} cm · ${state.weight} kg</span></div>
+                <div class="flex justify-between text-[14px]"><span style="color:#6E6E73;">Frecuencia</span><span class="font-semibold">${FREQUENCY_OPTIONS.find(f => f.label === state.frequency)?.badge || '—'}</span></div>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${summaryTags.map(t => `<span class="px-2.5 py-1 rounded-full text-[12px] font-medium bg-white text-black">${t}</span>`).join('')}
+                </div>
+              </div>
+              <button type="button" class="ob-cta" id="obRestartBtn">Volver a empezar</button>
+            </div>
+          `;
+          document.getElementById('obRestartBtn').addEventListener('click', () => {
+            state.step = 1;
+            state.dir = 'back';
+            renderStep();
+          });
+          return;
+        }
+
+        obTopbar.style.visibility = 'visible';
+        obFooter.style.display = 'block';
+        obBackBtn.classList.toggle('hidden-back', state.step === 1);
+        obProgressFill.style.width = `${(state.step / 6) * 100}%`;
+        obProgressTrack.setAttribute('aria-valuenow', String(state.step));
+        obStepLabel.textContent = `${state.step}/6`;
+        obNextBtn.textContent = state.step === 6 ? 'Finalizar' : 'Continuar';
+
+        const animCls = state.dir === 'back' ? 'ob-step back' : 'ob-step';
+
+        if (state.step === 1) {
+          obBody.innerHTML = `
+            <div class="${animCls} flex flex-col justify-center min-h-[540px] px-1">
+              <p class="text-[15px] font-semibold mb-3" style="color: var(--blue);">Bienvenido, Dilan</p>
+              <h1 class="text-[36px] font-bold leading-[1.08] tracking-[-0.025em] text-black m-0">Comencemos conociéndote mejor</h1>
+              <p class="text-[17px] leading-[1.45] mt-4 m-0" style="color:#6E6E73;">
+                Configuraremos tu perfil físico y de entrenamiento en unos segundos para personalizar tu experiencia en Muscle Tracker.
+              </p>
+            </div>
+          `;
+        } else if (state.step === 2) {
+          const sexOpts = [
+            { value: 'M', label: 'Masculino' },
+            { value: 'F', label: 'Femenino' },
+            { value: 'O', label: 'Otro' }
+          ];
+          obBody.innerHTML = `
+            <div class="${animCls}">
+              <h1 class="text-[30px] font-bold leading-[1.12] tracking-[-0.02em] text-black m-0 mt-2">Tu perfil físico</h1>
+              <p class="text-[15px] leading-[1.4] mt-1.5 mb-6" style="color:#6E6E73;">
+                Usamos estos datos para estimar tus métricas corporales y calibrar tus cargas.
+              </p>
+
+              <div class="ios-group mb-5">
+                <div class="ios-group-row">
+                  <label for="obBirth" class="text-[16px]">Fecha de nacimiento</label>
+                  <input id="obBirth" type="date" class="ios-date" value="${state.birthDate}"/>
+                </div>
+
+                <button type="button" class="ios-group-row" id="toggleHeightWheel" aria-expanded="${state.openWheel === 'height'}">
+                  <span>Estatura</span>
+                  <span class="tabular font-medium" style="color: ${state.openWheel === 'height' ? 'var(--blue)' : '#6E6E73'};" id="heightReadout">${state.height} cm</span>
+                </button>
+                <div class="wheel-drawer ${state.openWheel === 'height' ? 'open' : ''}" id="heightDrawer">
+                  <div class="wheel-wrap">
+                    <div class="wheel-fade-top"></div>
+                    <div class="wheel-highlight"></div>
+                    <div class="wheel-scroll" id="heightWheel" aria-label="Selector de estatura en centímetros"></div>
+                    <div class="wheel-fade-bottom"></div>
+                  </div>
+                </div>
+
+                <button type="button" class="ios-group-row" id="toggleWeightWheel" aria-expanded="${state.openWheel === 'weight'}">
+                  <span>Peso</span>
+                  <span class="tabular font-medium" style="color: ${state.openWheel === 'weight' ? 'var(--blue)' : '#6E6E73'};" id="weightReadout">${state.weight} kg</span>
+                </button>
+                <div class="wheel-drawer ${state.openWheel === 'weight' ? 'open' : ''}" id="weightDrawer">
+                  <div class="wheel-wrap">
+                    <div class="wheel-fade-top"></div>
+                    <div class="wheel-highlight"></div>
+                    <div class="wheel-scroll" id="weightWheel" aria-label="Selector de peso en kilogramos"></div>
+                    <div class="wheel-fade-bottom"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-[13px] font-medium uppercase tracking-wide px-2 mb-2" style="color:#6E6E73;">Sexo</div>
+              <div class="seg-control w-full" id="sexSeg" style="grid-template-columns: repeat(3, 1fr);" role="radiogroup" aria-label="Sexo">
+                <div class="seg-thumb" id="sexSegThumb"></div>
+                ${sexOpts.map(o => `<button type="button" class="seg-btn ${state.sex === o.value ? 'active' : ''}" role="radio" aria-checked="${state.sex === o.value}" data-sex="${o.value}">${o.label}</button>`).join('')}
+              </div>
+              <p class="text-[12px] px-2 mt-3" style="color:#6E6E73;">Toca Estatura o Peso para abrir el selector tipo rueda.</p>
+            </div>
+          `;
+
+          document.getElementById('obBirth').addEventListener('change', (e) => { state.birthDate = e.target.value; });
+          document.getElementById('toggleHeightWheel').addEventListener('click', () => {
+            state.openWheel = state.openWheel === 'height' ? null : 'height';
+            document.getElementById('heightDrawer').classList.toggle('open', state.openWheel === 'height');
+            document.getElementById('weightDrawer').classList.toggle('open', state.openWheel === 'weight');
+            document.getElementById('heightReadout').style.color = state.openWheel === 'height' ? 'var(--blue)' : '#6E6E73';
+            document.getElementById('weightReadout').style.color = state.openWheel === 'weight' ? 'var(--blue)' : '#6E6E73';
+          });
+          document.getElementById('toggleWeightWheel').addEventListener('click', () => {
+            state.openWheel = state.openWheel === 'weight' ? null : 'weight';
+            document.getElementById('weightDrawer').classList.toggle('open', state.openWheel === 'weight');
+            document.getElementById('heightDrawer').classList.toggle('open', state.openWheel === 'height');
+            document.getElementById('weightReadout').style.color = state.openWheel === 'weight' ? 'var(--blue)' : '#6E6E73';
+            document.getElementById('heightReadout').style.color = state.openWheel === 'height' ? 'var(--blue)' : '#6E6E73';
+          });
+
+          setupWheel('heightWheel', 140, 210, state.height, 'cm', (v) => {
+            state.height = v;
+            const r = document.getElementById('heightReadout');
+            if (r) r.textContent = `${v} cm`;
+          });
+          setupWheel('weightWheel', 40, 150, state.weight, 'kg', (v) => {
+            state.weight = v;
+            const r = document.getElementById('weightReadout');
+            if (r) r.textContent = `${v} kg`;
+          });
+
+          const sexSeg = document.getElementById('sexSeg');
+          const sexThumb = document.getElementById('sexSegThumb');
+          requestAnimationFrame(() => positionThumb(sexSeg, sexThumb, sexSeg.querySelector('.seg-btn.active')));
+          sexSeg.querySelectorAll('.seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.sex = btn.dataset.sex;
+              sexSeg.querySelectorAll('.seg-btn').forEach(b => {
+                const act = b === btn;
+                b.classList.toggle('active', act);
+                b.setAttribute('aria-checked', String(act));
+              });
+              positionThumb(sexSeg, sexThumb, btn);
+            });
+          });
+        } else if (state.step === 3) {
+          obBody.innerHTML = `
+            <div class="${animCls} flex flex-col justify-center min-h-[540px] px-1">
+              <p class="text-[15px] font-semibold mb-3" style="color: var(--blue);">Hábitos de entrenamiento</p>
+              <h1 class="text-[36px] font-bold leading-[1.08] tracking-[-0.025em] text-black m-0">Cuéntanos cuál es tu tipo de actividad diaria</h1>
+              <p class="text-[17px] leading-[1.45] mt-4 m-0" style="color:#6E6E73;">
+                Conocer las disciplinas que practicas o te interesan nos ayuda a adaptar tus rutinas.
+              </p>
+            </div>
+          `;
+        } else if (state.step === 4) {
+          const checkSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>`;
+          obBody.innerHTML = `
+            <div class="${animCls}">
+              <h1 class="text-[28px] font-bold leading-[1.12] tracking-[-0.02em] text-black m-0 mt-2">Tipos de ejercicio</h1>
+              <p class="text-[15px] leading-[1.4] mt-1.5 mb-5" style="color:#6E6E73;">Selecciona una o varias disciplinas.</p>
+
+              <div class="ios-group mb-5">
+                ${ACTIVITY_OPTIONS.map(label => {
+                  const sel = !state.isBeginner && state.activities.includes(label);
+                  return `
+                    <button type="button" class="ios-group-row" aria-pressed="${sel}" data-act="${label}">
+                      <span>${label}</span>
+                      <span class="w-5 flex items-center justify-center">${sel ? checkSvg : ''}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="text-[12px] uppercase tracking-wide px-2 mb-2" style="color:#6E6E73;">O si estás por empezar</div>
+              <div class="ios-group">
+                <button type="button" class="ios-group-row" aria-pressed="${state.isBeginner}" id="beginnerBtn">
+                  <span class="leading-snug">${BEGINNER_OPTION}</span>
+                  <span class="w-5 shrink-0 flex items-center justify-center">${state.isBeginner ? checkSvg : ''}</span>
+                </button>
+              </div>
+            </div>
+          `;
+
+          obBody.querySelectorAll('[data-act]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const label = btn.dataset.act;
+              state.isBeginner = false;
+              if (state.activities.includes(label)) {
+                state.activities = state.activities.filter(a => a !== label);
+              } else {
+                state.activities = [...state.activities, label];
+              }
+              state.dir = 'none';
+              renderStep();
+            });
+          });
+          document.getElementById('beginnerBtn').addEventListener('click', () => {
+            state.isBeginner = !state.isBeginner;
+            if (state.isBeginner) state.activities = [];
+            state.dir = 'none';
+            renderStep();
+          });
+        } else if (state.step === 5) {
+          obBody.innerHTML = `
+            <div class="${animCls} flex flex-col justify-center min-h-[540px] px-1">
+              <p class="text-[15px] font-semibold mb-3" style="color: var(--blue);">Constancia semanal</p>
+              <h1 class="text-[36px] font-bold leading-[1.08] tracking-[-0.025em] text-black m-0">¿Qué tan seguido realizas o quieres realizar ejercicios?</h1>
+              <p class="text-[17px] leading-[1.45] mt-4 m-0" style="color:#6E6E73;">
+                Definir tu frecuencia nos permite estructurar tu volumen y días de descanso.
+              </p>
+            </div>
+          `;
+        } else if (state.step === 6) {
+          const checkSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>`;
+          obBody.innerHTML = `
+            <div class="${animCls}">
+              <h1 class="text-[28px] font-bold leading-[1.12] tracking-[-0.02em] text-black m-0 mt-2">Frecuencia semanal</h1>
+              <p class="text-[15px] leading-[1.4] mt-1.5 mb-6" style="color:#6E6E73;">Elige cuántos días planeas entrenar cada semana.</p>
+
+              <div class="ios-group" role="radiogroup" aria-label="Frecuencia semanal">
+                ${FREQUENCY_OPTIONS.map(opt => {
+                  const sel = state.frequency === opt.label;
+                  return `
+                    <button type="button" class="ios-group-row" role="radio" aria-checked="${sel}" data-freq="${opt.label}">
+                      <span class="flex-1 pr-2">${opt.label}</span>
+                      <span class="text-[13px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:#F2F2F7; color:#6E6E73;">${opt.badge}</span>
+                      <span class="w-5 shrink-0 flex items-center justify-center">${sel ? checkSvg : ''}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+          obBody.querySelectorAll('[data-freq]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.frequency = btn.dataset.freq;
+              state.dir = 'none';
+              renderStep();
+            });
+          });
+        }
+
+        // Remove animation class on same-step re-renders (e.g. toggling selection)
+        if (state.dir === 'none') {
+          const first = obBody.firstElementChild;
+          if (first) first.style.animation = 'none';
+        }
+        updateCtaState();
+      }
+
+      obBackBtn.addEventListener('click', () => {
+        if (state.step > 1) {
+          state.step -= 1;
+          state.dir = 'back';
+          obBody.scrollTop = 0;
+          renderStep();
+        }
+      });
+
+      obNextBtn.addEventListener('click', () => {
+        if (obNextBtn.disabled) return;
+        if (state.step < 6) {
+          state.step += 1;
+          state.dir = 'fwd';
+          obBody.scrollTop = 0;
+          renderStep();
+        } else {
+          state.step = 7;
+          state.dir = 'fwd';
+          obBody.scrollTop = 0;
+          renderStep();
+        }
+      });
+
+      // Init thumbs
+      requestAnimationFrame(() => positionThumb(viewSeg, viewSegThumb, viewSeg.querySelector('.seg-btn.active')));
+      window.addEventListener('resize', () => {
+        positionThumb(viewSeg, viewSegThumb, viewSeg.querySelector('.seg-btn.active'));
+        const sexSeg = document.getElementById('sexSeg');
+        const sexThumb = document.getElementById('sexSegThumb');
+        if (sexSeg && sexThumb) positionThumb(sexSeg, sexThumb, sexSeg.querySelector('.seg-btn.active'));
+      });
+    })();
+  </script>
+</body>
+</html>

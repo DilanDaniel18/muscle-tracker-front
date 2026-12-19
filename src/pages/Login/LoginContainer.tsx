@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type {
   AuthViewMode,
   FormErrors,
@@ -14,9 +14,25 @@ import { LoginScreen } from './LoginScreen';
 
 export function LoginContainer() {
   const navigate = useNavigate();
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    const cachedUser = loginService.getCurrentUser();
+    const token = loginService.getToken();
+    return cachedUser && token ? cachedUser : null;
+  });
+
   const [pendingUser, setPendingUser] = useState<RegisteredUser | null>(null);
-  const [mode, setMode] = useState<AuthViewMode>('login');
+
+  const [mode, setMode] = useState<AuthViewMode>(() => {
+    const cachedUser = loginService.getCurrentUser();
+    const token = loginService.getToken();
+    if (cachedUser && token) {
+      return 'welcome';
+    }
+    return searchParams.get('mode') === 'register' ? 'register' : 'login';
+  });
+
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [notification, setNotification] = useState<NotificationState | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -46,17 +62,39 @@ export function LoginContainer() {
   });
 
   useEffect(() => {
-    const user = loginService.getCurrentUser();
-    if (user) {
-      setCurrentUser(user);
-      setMode('welcome');
+    let isMounted = true;
+    const cachedUser = loginService.getCurrentUser();
+    const token = loginService.getToken();
+
+    if (cachedUser && token) {
+      void loginService.verifySession().then((verifiedUser) => {
+        if (!isMounted) return;
+        if (verifiedUser) {
+          setCurrentUser(verifiedUser);
+          setMode('welcome');
+        } else {
+          setCurrentUser(null);
+          setMode(searchParams.get('mode') === 'register' ? 'register' : 'login');
+        }
+      });
+    } else if (cachedUser && !token) {
+      loginService.clearSession();
     }
-  }, []);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [searchParams]);
 
   const handleModeChange = (newMode: AuthViewMode) => {
     setMode(newMode);
     setNotification(null);
     setErrors({});
+    if (newMode === 'login' || newMode === 'register') {
+      setSearchParams(newMode === 'register' ? { mode: 'register' } : {}, {
+        replace: true,
+      });
+    }
   };
 
   const handleLoginChange = (field: 'email' | 'password', value: string) => {
@@ -111,7 +149,11 @@ export function LoginContainer() {
     try {
       const user = await loginService.login(loginValues);
       setCurrentUser(user);
-      navigate('/dashboard');
+      if (user.onboardingCompleted) {
+        navigate('/dashboard');
+      } else {
+        navigate('/onboarding');
+      }
     } catch (err: unknown) {
       setNotification({
         type: 'error',
@@ -151,15 +193,12 @@ export function LoginContainer() {
     try {
       const user = await loginService.register(registerValues);
       setPendingUser(user);
-      setMode('additional-data');
-      setNotification({
-        type: 'success',
-        message: `¡Cuenta creada para ${user.name}! Por favor, completa tus medidas para calibrar la app.`,
-      });
+      navigate('/onboarding');
     } catch (err: unknown) {
       setNotification({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Error al registrar la cuenta.',
+        message:
+          err instanceof Error ? err.message : 'Error al registrar la cuenta.',
       });
     } finally {
       setIsLoading(false);
@@ -187,7 +226,12 @@ export function LoginContainer() {
       newErrors.weight = 'Ingresa un peso válido en kg (ej. 75.5).';
     }
     const heightNum = parseInt(additionalValues.height, 10);
-    if (!additionalValues.height || isNaN(heightNum) || heightNum < 50 || heightNum > 260) {
+    if (
+      !additionalValues.height ||
+      isNaN(heightNum) ||
+      heightNum < 40 ||
+      heightNum > 280
+    ) {
       newErrors.height = 'Ingresa una altura válida en cm (ej. 175).';
     }
     if (!additionalValues.sex) {
@@ -215,7 +259,10 @@ export function LoginContainer() {
     } catch (err: unknown) {
       setNotification({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Error al guardar datos adicionales.',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Error al guardar datos adicionales.',
       });
     } finally {
       setIsLoading(false);
@@ -235,15 +282,15 @@ export function LoginContainer() {
       setPendingUser(null);
       navigate('/dashboard');
     } else {
-      setMode('login');
+      handleModeChange('login');
     }
   };
 
   const handleLogout = () => {
-    loginService.logout();
+    void loginService.logout();
     setCurrentUser(null);
     setPendingUser(null);
-    setMode('login');
+    handleModeChange('login');
     setNotification({
       type: 'info',
       message: 'Sesión finalizada correctamente.',

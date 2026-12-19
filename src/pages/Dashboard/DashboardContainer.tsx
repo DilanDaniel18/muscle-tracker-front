@@ -9,9 +9,29 @@ export function DashboardContainer() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    let isMounted = true;
     const currentUser = dashboardService.getCurrentUser();
-    setUser(currentUser);
-  }, []);
+    const token = dashboardService.getToken();
+
+    if (!currentUser || !token) {
+      dashboardService.logout();
+      navigate('/login', { replace: true });
+      return;
+    }
+
+    void dashboardService.verifySession().then((verifiedUser) => {
+      if (!isMounted) return;
+      if (verifiedUser) {
+        setUser(verifiedUser);
+      } else {
+        navigate('/login', { replace: true });
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [navigate]);
 
   const handleLogout = () => {
     dashboardService.logout();
@@ -20,7 +40,7 @@ export function DashboardContainer() {
   };
 
   const handleProfileClick = () => {
-    // Espacio para navegación o modal de perfil
+    navigate('/onboarding');
   };
 
   const handleSettingsClick = () => {
